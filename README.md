@@ -1,3 +1,24 @@
+# Rattle — independent fork
+
+[glebvmx/rattle](https://github.com/glebvmx/rattle) preserves [Anthropic's research release](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). This fork is maintained independently of Anthropic. The initial milestone preserves compiler behavior while documenting reproducibility and the limits of verification.
+
+**Research use only.** Rattle and AnTT have known limitations. Keep untrusted inputs away from the compiler, build scripts and proof caches. No production suitability or end-to-end proof for the distributed executable is claimed.
+
+| Need | Start here |
+|---|---|
+| Check provenance and attribution | [Upstream](UPSTREAM.md) |
+| Restore the original code and compiler | [Recovery](RECOVERY.md) |
+| Understand the source build | [Build](BUILD.md) |
+| Interpret proof checks | [Verification](VERIFICATION.md) |
+| Report a potential security issue | [Security](SECURITY.md) |
+| Follow the baseline work | [Roadmap](ROADMAP.md) |
+
+## Original release notes
+
+The following text comes from Anthropic's original README. Its statements about maintenance, contributions, performance and verification refer to the upstream release.
+
+---
+
 # Rattle
 
 Research preview. Not maintained and not accepting contributions.
