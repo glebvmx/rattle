@@ -1,0 +1,42 @@
+name: Baseline
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  integrity:
+    name: Baseline integrity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify ancestry, sources and build inputs
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: go run ci/baseline.go integrity
+
+  regression:
+    name: Regression (${{ matrix.suite }})
+    needs: integrity
+    if: github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'develop'
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [upstream, lz4, acl]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 85
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Restore original sources and test with the released compiler
+        run: go run ci/baseline.go ${{ matrix.suite }}
