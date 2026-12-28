@@ -106,6 +106,7 @@ func main() {
 	verify("package/usr/bin/rattle", binary)
 	root := filepath.Join(tmp, "source/rattle")
 	run(".", "install", "-D", "package/usr/bin/rattle", root+"/build/rattle")
+	verify(root+"/build/rattle", binary)
 	download("bazel", "https://releases.bazel.build/9.3.1/release/bazel-9.3.1-linux-x86_64", bazel)
 	check(os.Chmod("bazel", 0755))
 	check(os.Symlink("bazel", "bazelisk"))
@@ -115,6 +116,7 @@ func main() {
 	switch suite {
 	case "upstream":
 		run(root, "bazel", "test", "--lockfile_mode=error", "//tests/programs/cat:all")
+		verify(root+"/bazel-bin/rattle", binary)
 	case "lz4":
 		const dir = "rattle-rnd"
 		consumer(dir, lz4)
@@ -124,12 +126,14 @@ func main() {
 		run(dir, "bazel", "build", "--lockfile_mode=error", "//ci:proofs", "//migration:proofs")
 		run(dir, "sha256sum", "--strict", "-c", "delivery/proofs.sha256")
 		run(dir, "bazel", "test", "--lockfile_mode=error", "--test_output=errors", "//ci:decode_test")
+		verify(dir+"/bazel-bin/external/rattle+/rattle", binary)
 	case "acl":
 		const dir = "rattle-acl-engine"
 		consumer(dir, acl)
 		check(os.Setenv("RATTLE_ROOT", root))
 		run(dir, "bazel", "fetch", "--override_module=rattle="+root, "//:rattle_net_acl", "//checks:check_acl", "//wire:wire_probe")
 		run(dir, "bash", "scripts/verify.sh")
+		verify(dir+"/bazel-bin/external/rattle+/rattle", binary)
 	}
 	verify(root+"/build/rattle", binary)
 }
