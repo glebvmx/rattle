@@ -28,7 +28,11 @@ The script builds AnTT, generates sources and creates the first compiler using t
 
 For the second experiment, disconnect the environment from the network before starting, use only verified inputs and start with empty result caches. Both starts count toward the limit of two, including interrupted runs. Never automatically retry. Compare the two output hashes and the original executable separately. Investigate differences in build IDs, embedded paths, flags, native tools and linked components without changing the original files.
 
-The dependency archive and cross-environment bootstrap have not yet been verified.
+## Offline preparation results
+
+The internal input archive contains 170 Debian packages, six Rust components, 21 crates with vendored sources, Bazel with its external repository cache and the pinned consumer inputs. Its SHA-256 is `cd6af40ba8763724de548f7827ae896cb4ffd9d06abe7352412994da299ca46a`. After extraction, all 12,318 entries in its manifest verified. Preserve the generated ACL module lock separately (SHA-256 `d27c0baad0207070a6e24a86d7eca7ea514d02cc7938c37bd2981ca037b10665`). Cold resolution without that file attempted to fetch registry metadata.
+
+The restore test used isolated Debian 13 user space, a fresh output root and no external network. Keep loopback up for the Bazel profiler. Cargo resolved the bootstrap and image metadata offline. Bazel resolved 12,147 targets under `//...` with downloads disabled. Resolution does not execute their tests. See [verification results](VERIFICATION.md#initial-measurements) for the executed subset. The archive does not include a bootable VM or establish a successful source bootstrap. Preserve third-party terms and check redistribution conditions before sharing the inputs.
 
 ## Audited inputs
 

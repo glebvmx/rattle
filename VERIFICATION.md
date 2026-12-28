@@ -20,7 +20,24 @@ For negative tests, pair a known valid example with a false statement, broken po
 - [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/d42e896630e33e1801a043cf2a2ee8f8ef0e593e) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
 - [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c68d82d55426a178ed811b88ac725fb0710b5180) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
 
-Prove that both consumers used the intended compiler. Keep their own repositories untouched. Report each check separately with source commit, compiler hash, test environment, logs and result. The evidence available so far covers Git recovery and package integrity. Proof checking and consumer regressions are pending.
+Keep consumer checkouts disposable. Record each check with its source commit, compiler hash, test environment, logs and result. Compare the installed file and the Bazel output of the original [bootstrapped rule](rattle/BUILD.bazel) with the [released executable digest](RECOVERY.md).
+
+## Initial measurements
+
+The [first hosted run](https://github.com/glebvmx/rattle/actions/runs/52383975754) used revision `af889322e5b76e7bd7b7b318ce04e82b06a6377c` and the existing amd64 package. All four jobs passed. Times include checkout and dependency resolution on separate Ubuntu 24.04 runners. They are individual observations, unsuitable for measuring small compiler speed changes.
+
+| Check | Elapsed | Coverage |
+|---|---:|---|
+| [Integrity](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031373634) | 21 s | Source identity and input hashes |
+| [Upstream](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031591103) | 11 min 12 s | cat program family |
+| [LZ4](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031591164) | 10 min 17 s | Strict and permissive decoding, proof hashes, migration and regression |
+| [ACL](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031591181) | 20 min 20 s | Default verifier with positive and negative proof cases |
+
+The [recovery record](https://github.com/glebvmx/rattle/pull/1#issuecomment-8164433080) covers the published assets and independent compiler selection checks. The first hosted run verified the packaged and installed files. A separate offline check verified both consumers' Bazel outputs with SHA-256 and cmp. Subsequent topic runs check all three Bazel outputs directly.
+
+In a disconnected Debian 13 user space, the upstream stack runner passed in 161.45 s including 72 Bazel actions and checks of core and std. An existing AnTT executable checked 2,178 declarations in 85 standard library modules with its cache disabled. Its locally measured SHA-256 was `b5675ff69747af4849c0019902cff3796a9473df0e23e723cbe721ff355d7aae`. Its provenance was not independently attested.
+
+The native CLI sample used the upstream fixture gate's nat, char and string extensions. There were 49 successful cases, 40 expected diagnostic rejections, two undetermined implicit cases and two expected resource limits. The last two categories are separate from proof rejections. Full upstream coverage, independent VM reproducibility and the dual-kernel backend recheck remain open.
 
 ## CI scope
 
