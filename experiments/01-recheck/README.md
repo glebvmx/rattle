@@ -10,8 +10,8 @@ The offline regression ran the comparison from the frozen script and
 from a scratch copy with [the proposed patch](candidate.patch) applied.
 Both accepted equal listings and rejected a changed claim and an axiom.
 When sort succeeded once and then failed, the old comparison returned
-success and the patched comparison stopped. The eight cases ran in 0.08 s
-on one Linux amd64 stand. These synthetic inputs test control flow only.
+success and the patched comparison stopped. Both extractions also halted
+before diff on complete output followed by exit 27. All ten cases ran on Linux amd64. These synthetic inputs test control flow only.
 They establish no false acceptance by either kernel.
 
 The change uses two files in the already private recheck workspace.

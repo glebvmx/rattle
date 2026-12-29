@@ -90,3 +90,34 @@ func TestComparison(t *testing.T) {
 		}
 	}
 }
+
+// Even a complete stream is unusable when its producer exits unsuccessfully.
+// Neither a subsequent comparison nor a mismatched output should mask this.
+func TestFailedProducer(t *testing.T) {
+	body := comparison(t, true)
+	for _, call := range []string{"1", "2"} {
+		t.Run(call, func(t *testing.T) {
+			d := t.TempDir()
+			const listing = "header\nnative extensions enabled\n\"Listing.claim\" : A\n"
+			for _, f := range []string{"claim.listing", "final.listing"} {
+				if err := os.WriteFile(filepath.Join(d, f), []byte(listing), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			const fault = `set -euo pipefail
+sort() {
+  command sort
+  echo ok >> runs
+  if [[ $(wc -l < runs) = "$1" ]]; then return 27; fi
+}
+diff() { echo unexpected-diff; return 99; }
+`
+			c := exec.Command("bash", "-c", strings.Replace(fault, "$1", call, 1)+body)
+			c.Dir = d
+			out, err := c.CombinedOutput()
+			if e, ok := err.(*exec.ExitError); !ok || e.ExitCode() != 27 || len(out) != 0 {
+				t.Fatalf("expected exit 27 before diff, got %v %s", err, out)
+			}
+		})
+	}
+}
