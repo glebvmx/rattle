@@ -54,11 +54,11 @@ test ! -e /root/.bazelrc
 date -u +%FT%TZ
 sha256sum build/rattle
 `
-const bz = "bazel --batch --host_jvm_args=-Xmx4800m --host_jvm_args=-XX:ActiveProcessorCount=8 --output_user_root=/work/bazel "
-const opts = " --repository_cache=/opt/bazel-cache --repository_disable_download --lockfile_mode=error --jobs=8 "
-const full = bz + "test" + opts + "--define checked=off //..."
+const bz = "/usr/bin/bazel --batch --nosystem_rc --nohome_rc --host_jvm_args=-Xmx4800m --host_jvm_args=-XX:ActiveProcessorCount=8 --output_user_root=/work/bazel "
+const opts = " --repository_cache=/opt/bazel-cache --repository_disable_download --lockfile_mode=error --jobs=8 --define checked=off "
+const full = bz + "test" + opts + "//..."
 const proofs = bz + "test" + opts + "//compiler:proved //compiler:verdicts"
-const verified = bz + "build" + opts + "--define checked=off //compiler/cli/verified"
+const verified = bz + "build" + opts + "//compiler/cli/verified"
 const backend = `test -x build/cargo/release/antt
 sha256sum build/cargo/release/antt bootstrap/recheck/claims/verified.antt
 export BIN="$1"
@@ -161,6 +161,59 @@ func check(path, want string) {
 
 const tree = "/sysroot/work/tree/rattle/"
 
+// Only trusted, quiescent directories on the workspace filesystem are supported.
+// Reject aliases, nested mounts and even a single shared hard-linked input.
+func separate(base, mounts string) error {
+	type key struct{ device, inode uint64 }
+	links := make(map[key]bool)
+	decode := strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`)
+	for _, side := range []string{qa, replay} {
+		dir := filepath.Join(base, side)
+		for _, line := range strings.Split(strings.TrimSpace(mounts), "\n") {
+			fields := strings.Fields(line)
+			if len(fields) < 6 {
+				return fmt.Errorf("invalid mount table")
+			}
+			path := decode.Replace(fields[4])
+			if path == dir || strings.HasPrefix(path, dir+"/") {
+				return fmt.Errorf("unexpected mount under %s", side)
+			}
+		}
+		for _, sub := range []string{"", "sysroot", "sysroot/work", "sysroot/work/tree", "sysroot/work/tree/rattle", "sysroot/work/tree/rattle/build"} {
+			info, err := os.Lstat(filepath.Join(dir, sub))
+			if err != nil {
+				return err
+			}
+			if !info.IsDir() {
+				return fmt.Errorf("expected real directory %s/%s", side, sub)
+			}
+		}
+		err := filepath.WalkDir(filepath.Join(dir, "sysroot"), func(path string, entry os.DirEntry, err error) error {
+			if err != nil || entry.IsDir() {
+				return err
+			}
+			info, err := entry.Info()
+			if err != nil {
+				return err
+			}
+			st := info.Sys().(*syscall.Stat_t)
+			if st.Nlink > 1 {
+				id := key{st.Dev, st.Ino}
+				if side == qa {
+					links[id] = true
+				} else if links[id] {
+					return fmt.Errorf("shared inode at %s", path)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func main() {
 	log.SetFlags(log.Ldate | log.Ltime | log.LUTC)
 	if len(os.Args) != 2 || (os.Args[1] != "verify" && os.Args[1] != "inspect") {
@@ -168,6 +221,11 @@ func main() {
 	}
 	compiler, antt, err := pins(manifest)
 	must(err)
+	base, err := os.Readlink("/proc/self/cwd")
+	must(err)
+	mounts, err := os.ReadFile("/proc/self/mountinfo")
+	must(err)
+	must(separate(base, string(mounts)))
 	for _, root := range []string{qa, replay} {
 		check(root+tree+"build/rattle", compiler)
 	}

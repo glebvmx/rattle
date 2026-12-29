@@ -28,7 +28,7 @@ GOPROXY=off GOTOOLCHAIN=local go test -count=1 ci/stand/*.go
 GOPROXY=off GOTOOLCHAIN=local go build -o "$work/stand" ci/stand/main.go
 ```
 
-Provision two separate trusted Debian amd64 roots at `$work/qa/sysroot` and `$work/replay/sysroot` with the [archived build tools](../../BUILD.md). In each root put a clean Git checkout of the source above in `/work/tree` and the pinned executable in `/work/tree/rattle/build/rattle`. Provide an empty home, writable tmp, proc and mount points for the four devices listed in the driver. Exclude user rc files, prior proof results and shared writable caches.
+Provision two separate trusted Debian amd64 roots at `$work/qa/sysroot` and `$work/replay/sysroot` with the [archived build tools](../../BUILD.md). Use regular directories under the workspace with no nested mounts or hard links across roots. Give the driver exclusive access for the entire run. In each root put a clean Git checkout of the source above in `/work/tree` and the pinned executable in `/work/tree/rattle/build/rattle`. Provide an empty home, writable tmp, proc and mount points for the four devices listed in the driver. Exclude user rc files, prior proof results and shared writable caches.
 
 * QA needs Bazel 9.3.1 at `/usr/bin/bazel`, a private copy of the archived repository cache in `/opt/bazel-cache` and no prior `/work/bazel`.
 * Replay needs the retained control A bootstrap workspace with its generated crates, pinned AnTT, Cargo inputs, vendored configuration and Rust under `/opt/rust`. Use an isolated copy. The compact executable archive alone cannot supply the generated crates. Keep QA outputs separate. Only the final recheck mounts the QA output root read-only.

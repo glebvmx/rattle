@@ -14,13 +14,13 @@ Both authorized reproducibility experiments have finished. Each started from a c
 - Use Bazel 9.3.1. Preserve the [module manifest](rattle/MODULE.bazel), lockfile, repositories, registries and toolchains. Include GCC, a linker, GNU coreutils 8.31 or newer, Bash 4.4 or newer and the OS package inventory.
 - Record the checksum and license of every external input. Include model and consumer dependencies when running those suites. Keep input archives separate from compilation results and proof caches.
 
-## Bootstrap
+## Completed bootstrap experiments
 
-Start in the monorepo root with all inputs present. Record the run ID and environment before the first command.
+Historical commands from the two authorized runs, shown for audit only. Both slots are consumed.
 
 ```sh
 cd rattle
-./bootstrap.sh
+# ./bootstrap.sh  (already completed)
 sha256sum build/stage4/rattle build/stage5/rattle build/rattle
 ```
 
