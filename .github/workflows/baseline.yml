@@ -44,6 +44,14 @@ jobs:
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: go run ci/baseline.go integrity
+      - name: Check fork documentation offline
+        env:
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        run: |
+          go test -count=1 ci/docs/*.go
+          go vet ci/docs/*.go
+          go run ci/docs/main.go
       - name: Check the fork compiler manifest and offline CI driver
         env:
           GOPROXY: "off"

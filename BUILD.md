@@ -18,10 +18,15 @@ EXPECTED_SHA="$REV" go run ci/baseline.go integrity
 go test -count=1 ci/*.go
 go vet ci/*.go
 go test -count=1 ci/stand/*.go
+go test -count=1 ci/docs/*.go
+go vet ci/docs/*.go
+go run ci/docs/main.go
 (cd experiments && go test -count=1 ./... && go vet ./...)
 ```
 
 The integrity check compares the frozen paths against the original commit, checks ancestry and verifies the input manifest. The Go tests exercise CI and experiment logic. They do not build the compiler or discharge proofs. The [public recovery bundle](RECOVERY.md) restores the original upstream tree alone. The fork's CI files and CLI symlinks require the fork checkout.
+
+The [documentation checker](ci/docs/README.md) reads the committed tree. Its optional public URL audit runs separately from the offline checks.
 
 ## Building outside the project
 
