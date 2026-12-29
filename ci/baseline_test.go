@@ -44,3 +44,27 @@ func TestVerdict(t *testing.T) {
 		})
 	}
 }
+
+func TestFinalSnapshot(t *testing.T) {
+	required := map[string]string{"rattle/upstream": "a", "rattle/lz4": "b", "rattle/acl": "c"}
+	var rows []status
+	for name, pin := range required {
+		row := status{Context: name, State: "success", Description: pin}
+		row.Creator.ID, row.Creator.Login, row.Creator.Type = 40228716, "glebvmx", "User"
+		rows = append(rows, row)
+	}
+	if ok, err := allConfirmed(rows, required); !ok || err != nil {
+		t.Fatal("rejected a complete snapshot")
+	}
+	for i, row := range rows {
+		partial := append([]status{}, rows[:i]...)
+		partial = append(partial, rows[i+1:]...)
+		if ok, _ := allConfirmed(partial, required); ok {
+			t.Fatal("accepted missing", row.Context)
+		}
+		row.State = "failure"
+		if ok, err := allConfirmed(append([]status{row}, rows...), required); ok || err == nil {
+			t.Fatal("accepted revoked", row.Context)
+		}
+	}
+}

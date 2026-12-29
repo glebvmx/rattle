@@ -108,19 +108,38 @@ func verdict(rows []status, context, description string) (bool, error) {
 	return false, nil
 }
 
-func confirm(sha, suite string, wait bool) {
+// Evaluate the entire final decision against one GitHub response.
+func allConfirmed(rows []status, required map[string]string) (bool, error) {
+	if len(required) == 0 {
+		return false, fmt.Errorf("no checks specified")
+	}
+	complete := true
+	for context, digest := range required {
+		ok, err := verdict(rows, context, digest)
+		if err != nil {
+			return false, err
+		}
+		complete = complete && ok
+	}
+	return complete, nil
+}
+
+func confirm(sha string, wait bool, suites ...string) {
 	token := os.Getenv("GH_TOKEN")
 	if token == "" || os.Getenv("GITHUB_REPOSITORY") != "glebvmx/rattle" || os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" {
 		log.Fatal("wrong repository or missing read token")
 	}
-	manifest, err := os.ReadFile("ci/stand/" + suite + ".sha256")
-	check(err)
-	if len(manifest) == 0 {
-		log.Fatal("missing evidence pins")
+	required := make(map[string]string)
+	for _, suite := range suites {
+		manifest, err := os.ReadFile("ci/stand/" + suite + ".sha256")
+		check(err)
+		if len(manifest) == 0 {
+			log.Fatal("missing evidence pins")
+		}
+		context := "rattle/" + suite
+		required[context] = fmt.Sprintf("evidence=%x", sha256.Sum256(manifest))
+		log.Println(sha, context, required[context])
 	}
-	desc := fmt.Sprintf("evidence=%x", sha256.Sum256(manifest))
-	context := "rattle/" + suite
-	log.Println(sha, context, desc)
 	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	url := "https://api.github.com/repos/glebvmx/rattle/commits/" + sha + "/statuses?per_page=100"
 	deadline := time.Now().Add(45 * time.Minute)
@@ -138,14 +157,14 @@ func confirm(sha, suite string, wait bool) {
 		err = json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&rows)
 		res.Body.Close()
 		check(err)
-		ok, err := verdict(rows, context, desc)
+		ok, err := allConfirmed(rows, required)
 		check(err)
 		if ok {
-			log.Println("confirmed", sha, context)
+			log.Println("confirmed", sha, suites)
 			return
 		}
 		if !wait || time.Until(deadline) < 30*time.Second {
-			log.Fatal("missing recent confirmation for ", context)
+			log.Fatal("missing recent confirmation for ", suites)
 		}
 		time.Sleep(30 * time.Second)
 	}
@@ -163,9 +182,7 @@ func main() {
 	verify("ci/stand/compiler.sha256", "da5e2448ca2c705b4e5245e81a245f23aaa75d0c49912411729f4be997ead773")
 	suite := os.Args[1]
 	if suite == "final" {
-		for _, name := range []string{"upstream", "lz4", "acl"} {
-			confirm(sha, name, false)
-		}
+		confirm(sha, false, "upstream", "lz4", "acl")
 		return
 	}
 	if suite == "integrity" {
@@ -200,10 +217,11 @@ func main() {
 		policy, err := os.ReadFile(filepath.Join(tmp, "rattle-acl-engine/scripts/toolchain.sh"))
 		check(err)
 		if !strings.Contains(string(policy), "\ncompiler="+compiler+"\n") {
-			log.Fatal("ACL does not accept control A. Require a reviewed consumer revision and full stand verification.")
+			fmt.Println("::error::Pinned ACL verifier does not accept control A. A reviewed consumer revision and full stand verification are required.")
+			os.Exit(1)
 		}
 	default:
 		log.Fatal("unknown suite")
 	}
-	confirm(sha, suite, true)
+	confirm(sha, true, suite)
 }
