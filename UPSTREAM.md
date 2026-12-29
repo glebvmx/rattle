@@ -1,6 +1,6 @@
 # Source and attribution
 
-The original repository is [anthropics/rattle](https://github.com/anthropics/rattle). GitHub reports repository ID 1500835946 for the parent and 1515572435 for [glebvmx/rattle](https://github.com/glebvmx/rattle). The fork retains the original Git objects and authors.
+The original repository is [anthropics/rattle](https://github.com/anthropics/rattle). GitHub reports repository ID 1500835946 for the parent and 1515572435 for [glebvmx/rattler](https://github.com/glebvmx/rattler). The fork retains the original Git objects and authors. The GitHub repository was renamed from `glebvmx/rattle` to `glebvmx/rattler` on 2026-12-29. The repository ID, parent and preserved refs are unchanged.
 
 | Snapshot | Value |
 |---|---|
@@ -20,4 +20,4 @@ Preserve the initial upstream/main ref and the baseline tag at the captured SHA.
 
 ## Immutable recovery point
 
-The [preservation release](https://github.com/glebvmx/rattle/releases/tag/upstream-2026-12-17-3237c1496) carries the original bundle and manifests. Its annotated tag object is `32a2a9672a7bb50e914de35bbedc693e7751bb03`. The original code, LICENSE and NOTICE are unchanged. The fork prepends an introduction to README and adds independent documentation and CI.
+The [preservation release](https://github.com/glebvmx/rattler/releases/tag/upstream-2026-12-17-3237c1496) carries the original bundle and manifests. Its annotated tag object is `32a2a9672a7bb50e914de35bbedc693e7751bb03`. The original code, LICENSE and NOTICE are unchanged. The fork prepends an introduction to README and adds independent documentation and CI.
