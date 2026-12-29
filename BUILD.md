@@ -6,7 +6,7 @@ Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and f
 
 For a known toolchain, restore the [original amd64 package](RECOVERY.md). Verify its hashes before use. Keep it separate from any experimental build. Do not rebuild or republish the released package.
 
-The two scheduled reproducibility experiments start from clean copies of the upstream snapshot. They do not take a prebuilt compiler as a bootstrap argument. The following commands describe the upstream source path inside each authorized run. They are not part of routine CI.
+Both authorized reproducibility experiments have finished. Each started from a clean copy of the upstream snapshot without a prebuilt compiler. See the [results and stand procedure](ci/stand/README.md). The commands below document the source path used during those runs. Do not repeat the bootstrap to run CI or to recover a missing artifact.
 
 ## Prepare inputs
 
@@ -14,13 +14,13 @@ The two scheduled reproducibility experiments start from clean copies of the ups
 - Use Bazel 9.3.1. Preserve the [module manifest](rattle/MODULE.bazel), lockfile, repositories, registries and toolchains. Include GCC, a linker, GNU coreutils 8.31 or newer, Bash 4.4 or newer and the OS package inventory.
 - Record the checksum and license of every external input. Include model and consumer dependencies when running those suites. Keep input archives separate from compilation results and proof caches.
 
-## Bootstrap
+## Completed bootstrap experiments
 
-Start in the monorepo root with all inputs present. Record the run ID and environment before the first command.
+Historical commands from the two authorized runs, shown for audit only. Both slots are consumed.
 
 ```sh
 cd rattle
-./bootstrap.sh
+# ./bootstrap.sh  (already completed)
 sha256sum build/stage4/rattle build/stage5/rattle build/rattle
 ```
 
