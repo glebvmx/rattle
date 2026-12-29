@@ -2,9 +2,9 @@
 
 <p align="center">
   <img src="docs/brand/rattler.png" width="132" height="132" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square on its tail">
+  <br>
+  <a href="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain"><img src="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&amp;event=push" alt="Baseline CI on main"></a>
 </p>
-
-[![Baseline CI on main](https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&event=push)](https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain)
 
 An independently maintained fork of the Rattle programming language.
 
@@ -21,9 +21,12 @@ Based on Rattle by Anthropic.
 Use a full Git clone on Linux x86-64. To check the captured build inputs, run these commands from a trusted checkout with Git and GNU coreutils.
 
 ```sh
-git clone https://github.com/glebvmx/rattler.git
+repo=glebvmx/rattler.git
+git clone \
+  "https://github.com/$repo"
 cd rattler
-sha256sum --strict -c ci/build-inputs.sha256
+sha256sum --strict -c \
+  ci/build-inputs.sha256
 ```
 
 This checks eight files against the manifest in the checkout. For an independent check, select a trusted revision first and follow the [public verification steps](BUILD.md#public-checks). The repository does not ship a compiler binary.
