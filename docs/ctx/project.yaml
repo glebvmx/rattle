@@ -177,14 +177,14 @@ tasks:
   - id: RATTLER-01
     title: Cross-machine reproducible bootstrap
     description: >-
-      Compare cold builds of a future authorized candidate on separate machines.
+      Compare cold builds of a future authorized candidate with changed build inputs on separate machines.
       Do not rebuild the preserved version or replace the original control artifacts.
     milestone: RATTLER-NEXT
     priority: 1
     depends_on: []
     repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
-      - Record both hosts, exact inputs, toolchains, paths and resource settings.
+      - Identify the changed build inputs and record both hosts, exact inputs, toolchains, paths and resource settings.
       - Compare optimized stages within each run and Rattle and AnTT bytes across hosts.
       - Publish the comparison procedure and document every unexplained difference.
   - id: RATTLER-02
@@ -196,7 +196,8 @@ tasks:
     depends_on: []
     repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
-      - Publish a license-reviewed dependency manifest, checksums and cache preparation steps.
+      - Publish a license-reviewed dependency manifest, checksums, consumer lockfiles and cache preparation steps.
+      - Explain how to verify pins independently and obtain inputs that cannot be redistributed.
       - Record the outcome of an external reproduction attempt without private credentials.
       - Separate source, offline, dual-kernel, negative and consumer evidence and list unavailable inputs.
   - id: RATTLER-03

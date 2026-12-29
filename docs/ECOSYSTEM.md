@@ -13,6 +13,14 @@ All five language repositories differ in the AnTT crates, compiler, bootstrap, l
 | [papaonlegs/rattle](https://github.com/papaonlegs/rattle/tree/64f8b7b7ac9300b3c28d648a76f287503d69e31f) | Similar structure to Open Rattle, including slow-kernel and trusted-base work. No Actions runs found for the sampled SHA. | Both trees differ. Compare with Open Rattle to isolate unique changes. Maintenance and proof coverage remain uncertain. |
 | [rattle-registry](https://github.com/papaonlegs/rattle-registry/tree/09a608b484460ae8ecac1c8de3acf8c121e62eb7) | Static Bazel registry. [Validation passed](https://github.com/papaonlegs/rattle-registry/actions/runs/52259623989). | No compiler or kernel. Resolution order and archive availability affect the supply chain. Retain module bytes separately. |
 
+## Package discovery
+
+Use [Rattle on Legs](https://rattle.onle.gs/m/rattle_lz4_block/) as a first place to look for community packages. Confirm the module name, maintainer, version and checksum against the publisher's release before using any source archive. This recommendation leaves the baseline's registry configuration, dependency pins and proof requirements unchanged.
+
+On 29 December 2026, the [catalogue entry](https://github.com/papaonlegs/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/modules/rattle_lz4_block/metadata.json) listed `rattle_lz4_block` 0.1.2 and 0.1.3. The [0.1.3 source record](https://github.com/papaonlegs/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/modules/rattle_lz4_block/0.1.3/source.json) points to the publisher's GitHub release. The downloaded archive matched the registry digest and its module declaration matched the registry copy. The publisher had also released [0.1.6](https://github.com/glebvmx/rattle-rnd/releases/tag/v0.1.6), which was absent from that catalogue snapshot. See the [compatibility record](../VERIFICATION.md#compatibility) for the revision used in verification.
+
+Before adopting a Rattler registry, test the same pinned module in an isolated consumer with an empty cache. Compare its source bytes, lockfile, proof results and offline behavior with the original source. Document how to restore the index and permitted source archives independently.
+
 ## Selective backlog
 
 1. Test verification status reporting on true, false and interrupted claims. Compare exit codes and reported outcomes. Inventory assumptions in slow-kernel and trusted-base jobs against both kernels and the original threat model.

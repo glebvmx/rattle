@@ -6,13 +6,14 @@ Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and f
 
 A full public checkout includes the upstream history, the bootstrap scripts and input pins. It does not contain the retained compiler or the private dependency archive. For an audit, obtain a reviewed full commit ID through an independent channel. A checksum read from the same untrusted checkout is insufficient to authenticate that checkout.
 
-From the repository root at the chosen revision, set `REV` to that full commit ID. Use a clean Linux environment with Git, GNU coreutils, Bash, awk, diff and a local Go toolchain compatible with [experiments/go.mod](experiments/go.mod). Run these checks without credentials.
+Use a fresh, isolated full clone on Linux. Check out the reviewed commit and set `REV` to its full ID. Run the commands from the root of the clone without credentials. Use Git, GNU coreutils, Bash 4.4 or newer, awk, diff, find, grep, sed and a local Go toolchain compatible with [experiments/go.mod](experiments/go.mod). The clean-tree check includes ignored files because the Go commands use shell wildcards.
 
 ```sh
 set -eu
 test "$(git rev-parse HEAD)" = "${REV:?set REV to the reviewed fork commit}"
-git diff --exit-code HEAD --
-export GOPROXY=off GOTOOLCHAIN=local
+state=$(git status --porcelain=v1 --untracked-files=all --ignored)
+test -z "$state"
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=
 EXPECTED_SHA="$REV" go run ci/baseline.go integrity
 go test -count=1 ci/*.go
 go vet ci/*.go
@@ -26,7 +27,10 @@ The integrity check compares the frozen paths against the original commit, check
 
 For a separate source build, start in a fresh, disposable checkout with the [audited inputs](#audited-inputs). Follow the [upstream procedure](rattle/README.md#building-from-source) from `rattle/`. It uses rustup with the toolchain selected in `antt/`, adds the musl target, builds AnTT with Cargo and bootstraps Rattle. The script replaces previous build outputs. Never run it in a workspace that holds reference artifacts. A cold setup needs network access to obtain the toolchain and dependencies unless they have already been provisioned.
 
-An external user can inspect these sources and attempt the networked procedure without project credentials. An independent end-to-end build from public inputs has not been demonstrated. The private archive includes OS packages, Rust components, vendored crates, registry and Bazel data, and consumer inputs. Its digest alone cannot reconstruct it. The generated ACL lock and private test logs are also required for exact replay of the recorded checks. A successful source build alone cannot reproduce the maintainer attestations.
+An external user can inspect these sources and attempt the networked procedure without project credentials. An independent end-to-end build from public inputs has not been demonstrated.
+
+- **Offline inputs.** Reproducing the recorded environment requires OS packages, Rust components, vendored crates, registry and Bazel data, and the [pinned consumer inputs](VERIFICATION.md#compatibility). The private archive contains these inputs. The ACL check also needs the separately retained generated module lock. The [recorded digests](#offline-preparation-results) cannot reconstruct missing files.
+- **Evidence.** A new run generates its own logs. Auditing the original maintainer attestations requires the original private logs and artifacts listed in the [stand procedure](ci/stand/README.md#attesting-the-frozen-inputs). A successful source build alone cannot reproduce those attestations.
 
 For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences. Run [the proof and compatibility checks](VERIFICATION.md#required-checks) separately. Do not substitute new bytes for control A. The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
 

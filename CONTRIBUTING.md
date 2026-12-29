@@ -31,7 +31,7 @@ The compiler TCB and all proof checks remain unchanged. The examples use
 existing commands and keep the public and private inputs separate.
 ```
 
-A maintainer coordinates independent review of the exact head through CTX. Contributors do not need private infrastructure access to propose a patch. Resolve review comments and renew affected checks after every head change. Only a maintainer who has checked the evidence may record the corresponding status. The independent review status is distinct from a GitHub account approval.
+Both the pull request review and the independent review through CTX must cover the exact head SHA. Maintainers coordinate the latter, so contributors can propose patches without private infrastructure access. Resolve all review threads before merging. A new head invalidates previous approval. Review the updated diff and obtain fresh checks and review for that SHA. Only a maintainer who has checked the evidence may record the independent review status. GitHub dismisses stale approvals on push and sets no minimum number of GitHub account approvals. The separate `Independent review` status remains mandatory.
 
 Both protected branches require `Baseline integrity`, `Independent review`, `rattle/upstream`, `rattle/lz4` and `rattle/acl`. Reviewers check their latest results, the target branch, the head SHA and unresolved threads before merging. Verify the resulting commit and its CI on the target branch. See [how the checks work](ci/stand/README.md#two-execution-boundaries).
 

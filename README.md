@@ -67,6 +67,7 @@ The [reference run](ci/stand/README.md#attesting-the-frozen-inputs) recorded 4,0
 
 - [rattle-rnd](https://github.com/glebvmx/rattle-rnd) exercises LZ4 decoding, including strict inputs and existing AnTT proofs. [Evidence hashes](ci/stand/lz4.sha256)
 - [rattle-acl-engine](https://github.com/glebvmx/rattle-acl-engine) exercises the ACL classifier and wire format. [Evidence hashes](ci/stand/acl.sha256)
+- [Rattle on Legs](https://rattle.onle.gs/m/rattle_lz4_block/) lists the LZ4 module `rattle_lz4_block`. Check the [catalogue and release versions](docs/ECOSYSTEM.md#package-discovery) before selecting a dependency.
 
 [Compatibility checks](VERIFICATION.md#compatibility) use pinned revisions. Later changes in either project require separate evaluation.
 
