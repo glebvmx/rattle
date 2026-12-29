@@ -14,6 +14,7 @@ The experiments below were evaluated against [the preserved source](../UPSTREAM.
 | [Mutable slice view](08-as-mut-slice/) | The caller can recover the changed array. A false final view fails. | Test custom partial views and additional forwarding implementations. |
 | [Ordered generation](09-fill-with/) | The ordered result passes. Swapping two results fails. | Verify other callers of the moved predicate and generated API. |
 | [Recheck failures](10-recheck-failures/) | The driver fails closed for ten simulated faults. | Preserve the real kernel checks alongside these simulations. |
+| [Missing plus diagnostic](11-compiler-fix/) | An isolated renderer probe fails on the original and passes with the one-line candidate. | Verify a separately approved compiler end to end before adoption. |
 | [Control A measurements](12-bench/) | Retained LZ4 and ACL programs were timed with output checks. | Keep startup costs separate from algorithm benchmarks. |
 
 Run the Go tests on Linux from this directory with `GOPROXY=off GOTOOLCHAIN=local go test -count=1 ./...`. These tests do not run the full proof suite. See the individual notes for provenance, pinned inputs, diagnostics and limits. For a change to the live compiler or standard library, follow the [roadmap](../ROADMAP.md) and perform fresh verification of the changed inputs.
