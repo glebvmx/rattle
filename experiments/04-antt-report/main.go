@@ -38,20 +38,19 @@ type report struct {
 	Trust   struct {
 		Clean   bool
 		Assumed []json.RawMessage
+		Native  []json.RawMessage `json:"native_extensions"`
+		OnTrust []json.RawMessage `json:"on_trust_by_module"`
 	}
 	Modules []struct {
 		Name          string
 		Verdict       string
 		KernelChecked bool `json:"kernel_checked"`
 		Elaborated    bool `json:"elaborated_this_run"`
-		Counts        struct {
-			Admitted int
-			Holes    *int `json:"with_holes"`
-			Axioms   *int
-		}
-		Declarations []struct {
-			Name   string
-			Errors []struct{ Kind string }
+		Counts        map[string]*int
+		Declarations  []struct {
+			Name, Status string
+			Assumed      bool
+			Errors       []struct{ Kind, Limit string }
 		} `json:"declaration_reports"`
 	}
 }
@@ -74,29 +73,57 @@ func compare(want example, checkExit, reportExit int, document []byte) error {
 	if m.Name != want.dir || m.Verdict != want.verdict {
 		return fmt.Errorf("unexpected module %q or verdict %q", m.Name, m.Verdict)
 	}
+	t := r.Trust
+	if !t.Clean || t.Assumed == nil || len(t.Assumed) != 0 ||
+		t.Native == nil || len(t.Native) != 0 || t.OnTrust == nil || len(t.OnTrust) != 0 {
+		return fmt.Errorf("missing or unexpected trust information")
+	}
+	if !m.Elaborated || m.KernelChecked != (want.verdict == "accepted") || m.Declarations == nil {
+		return fmt.Errorf("unexpected elaboration, kernel or declaration report")
+	}
+	counts := map[string]int{
+		"admitted": 0, "admitted_by_signature": 0, "axioms": 0, "errors_outside": 0,
+		"rejected": 0, "undetermined": 0, "with_holes": 0,
+	}
 	switch want.verdict {
 	case "accepted":
-		if !r.Trust.Clean || r.Trust.Assumed == nil || len(r.Trust.Assumed) != 0 ||
-			!m.KernelChecked || !m.Elaborated || m.Counts.Admitted != 1 ||
-			m.Counts.Holes == nil || *m.Counts.Holes != 0 || m.Counts.Axioms == nil || *m.Counts.Axioms != 0 {
-			return fmt.Errorf("expected exactly one kernel-checked declaration without assumptions")
+		counts["admitted"] = 1
+		if len(m.Declarations) != 0 {
+			return fmt.Errorf("unexpected diagnostic on accepted example")
 		}
-	case "rejected:user":
-		if want.dir == "hole" && m.Counts.Holes != nil && *m.Counts.Holes == 1 {
-			return nil
+	case "rejected:user", "step-limit":
+		if len(m.Declarations) != 1 {
+			return fmt.Errorf("expected one declaration report")
 		}
-		for _, d := range m.Declarations {
-			for _, e := range d.Errors {
-				if want.dir == "wrong" && d.Name == "keep" && e.Kind == "TypeMismatch" {
-					return nil
-				}
+		d := m.Declarations[0]
+		if d.Name != "keep" || d.Assumed || d.Errors == nil {
+			return fmt.Errorf("unexpected declaration or missing errors")
+		}
+		if want.dir == "hole" {
+			counts["with_holes"] = 1
+			if d.Status != "has-holes" || len(d.Errors) != 0 {
+				return fmt.Errorf("expected only a hole in keep")
+			}
+		} else {
+			counts["rejected"] = 1
+			kind, limit := "TypeMismatch", ""
+			if want.verdict == "step-limit" {
+				kind, limit = "ResourceLimit", "steps"
+			}
+			if d.Status != "rejected" || len(d.Errors) != 1 || d.Errors[0].Kind != kind || d.Errors[0].Limit != limit {
+				return fmt.Errorf("expected only %s in keep", kind)
 			}
 		}
-		return fmt.Errorf("expected refusal for %s was absent", want.dir)
-	case "step-limit":
-		// This checks the limit diagnostic only. It settles no proof.
 	default:
 		return fmt.Errorf("unsupported verdict %q", want.verdict)
+	}
+	if len(m.Counts) != len(counts) {
+		return fmt.Errorf("unexpected diagnostic counters")
+	}
+	for key, n := range counts {
+		if got := m.Counts[key]; got == nil || *got != n {
+			return fmt.Errorf("expected %s count %d", key, n)
+		}
 	}
 	return nil
 }

@@ -7,20 +7,27 @@ import (
 	"testing"
 )
 
-const clean = `{"exit_status":0,"verdict":"accepted","caught":[],
- "trust":{"clean":true,"assumed":[]},"modules":[{"name":"identity",
+const trust = `"trust":{"clean":true,"assumed":[],"native_extensions":[],"on_trust_by_module":[]},`
+const shared = `"admitted_by_signature":0,"errors_outside":0,"undetermined":0,"axioms":0,`
+const clean = `{"exit_status":0,"verdict":"accepted","caught":[],` + trust + `
+ "modules":[{"name":"identity","declaration_reports":[],
  "verdict":"accepted","kernel_checked":true,"elaborated_this_run":true,
- "counts":{"admitted":1,"with_holes":0,"axioms":0}}]}`
+ "counts":{` + shared + `"admitted":1,"rejected":0,"with_holes":0}}]}`
 
-const rejected = `{"exit_status":1,"verdict":"rejected:user","caught":[],
- "modules":[{"name":"wrong","verdict":"rejected:user","declaration_reports":[
- {"name":"keep","errors":[{"kind":"TypeMismatch"}]}]}]}`
+const rejected = `{"exit_status":1,"verdict":"rejected:user","caught":[],` + trust + `
+ "modules":[{"name":"wrong","verdict":"rejected:user","elaborated_this_run":true,
+ "counts":{` + shared + `"admitted":0,"rejected":1,"with_holes":0},
+ "declaration_reports":[{"name":"keep","status":"rejected","errors":[{"kind":"TypeMismatch"}]}]}]}`
 
-const hole = `{"exit_status":1,"verdict":"rejected:user","caught":[],
- "modules":[{"name":"hole","verdict":"rejected:user","counts":{"with_holes":1}}]}`
+const hole = `{"exit_status":1,"verdict":"rejected:user","caught":[],` + trust + `
+ "modules":[{"name":"hole","verdict":"rejected:user","elaborated_this_run":true,
+ "counts":{` + shared + `"admitted":0,"rejected":0,"with_holes":1},
+ "declaration_reports":[{"name":"keep","status":"has-holes","errors":[]}]}]}`
 
-const limited = `{"exit_status":3,"verdict":"step-limit","caught":[],
- "modules":[{"name":"identity","verdict":"step-limit"}]}`
+const limited = `{"exit_status":3,"verdict":"step-limit","caught":[],` + trust + `
+ "modules":[{"name":"identity","verdict":"step-limit","elaborated_this_run":true,
+ "counts":{` + shared + `"admitted":0,"rejected":1,"with_holes":0},
+ "declaration_reports":[{"name":"keep","status":"rejected","errors":[{"kind":"ResourceLimit","limit":"steps"}]}]}]}`
 
 func TestExpectedResults(t *testing.T) {
 	for i, doc := range []string{clean, rejected, hole, limited} {
@@ -59,6 +66,14 @@ func TestNeverCountAsSuccess(t *testing.T) {
 		{"limit on rejection", 1, 3, 3, limited},
 		{"incorrect refusal", 1, 1, 1, strings.Replace(rejected, "TypeMismatch", "Parse", 1)},
 		{"missing hole", 2, 1, 1, strings.Replace(hole, "with_holes", "other", 1)},
+		{"mixed mismatch", 1, 1, 1, strings.Replace(rejected, `"errors":[`, `"errors":[{"kind":"Parse"},`, 1)},
+		{"extra diagnostic", 1, 1, 1, strings.Replace(rejected, `"declaration_reports":[`, `"declaration_reports":[{},`, 1)},
+		{"assumed mismatch", 1, 1, 1, strings.Replace(rejected, `"assumed":[]`, `"assumed":["a"]`, 1)},
+		{"mixed hole", 2, 1, 1, strings.Replace(hole, `"errors":[]`, `"errors":[{"kind":"Parse"}]`, 1)},
+		{"assumed hole", 2, 1, 1, strings.Replace(hole, `"assumed":[]`, `"assumed":["a"]`, 1)},
+		{"outside error", 2, 1, 1, strings.Replace(hole, `"errors_outside":0`, `"errors_outside":1`, 1)},
+		{"wrong limit", 3, 3, 3, strings.Replace(limited, "steps", "memory", 1)},
+		{"assumed limit", 3, 3, 3, strings.Replace(limited, `"assumed":[]`, `"assumed":["a"]`, 1)},
 		{"killed on limit", 3, 3, -1, limited},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
