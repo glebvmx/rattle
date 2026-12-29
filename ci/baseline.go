@@ -124,10 +124,10 @@ func allConfirmed(rows []status, required map[string]string) (bool, error) {
 	return complete, nil
 }
 
-// During the rename both paths must refer to the same fork.
+// Require the canonical path and immutable numeric ID together.
 func forkRepository() string {
 	name := os.Getenv("GITHUB_REPOSITORY")
-	if os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" || (name != "glebvmx/rattle" && name != "glebvmx/rattler") {
+	if os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" || name != "glebvmx/rattler" {
 		return ""
 	}
 	return name
@@ -141,7 +141,7 @@ func bundleURL() (string, error) {
 		if os.Getenv("GITHUB_ACTIONS") != "" || os.Getenv("GITHUB_REPOSITORY") != "" || os.Getenv("GITHUB_REPOSITORY_ID") != "" {
 			return "", fmt.Errorf("wrong repository for source bundle")
 		}
-		name = "glebvmx/rattle"
+		name = "glebvmx/rattler"
 	}
 	return "https://github.com/" + name + "/releases/download/" + tag + "/anthropics-rattle.bundle", nil
 }
