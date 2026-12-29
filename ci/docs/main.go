@@ -38,7 +38,6 @@ var (
 	inline  = regexp.MustCompile(`(!?)\[([^\[\]]*)\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
 	tag     = regexp.MustCompile(`(?i)^<[a-z][\w:-]*(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)+\s*/?>`)
 	attr    = regexp.MustCompile(`\s+([\w:.-]+)\s*=\s*("[^"]*"|'[^']*')`)
-	code    = regexp.MustCompile("`[^`\n]+`")
 )
 
 // Exempt only the rename record and the exact rejected inputs. In particular,
@@ -75,14 +74,32 @@ func visible(line string, hidden *bool) (string, []string) {
 			}
 			line, *hidden = rest, false
 		}
-		i := strings.IndexByte(line, '<')
+		i := strings.IndexAny(line, "<`")
 		if i < 0 {
 			result.WriteString(line)
 			break
 		}
 		result.WriteString(line[:i])
 		line = line[i:]
-		if strings.HasPrefix(line, "<!--") {
+		if line[0] == '`' {
+			tail := strings.TrimLeft(line, "`")
+			n := len(line) - len(tail)
+			for j := 0; j < len(tail); {
+				p := strings.IndexByte(tail[j:], '`')
+				if p < 0 {
+					break
+				}
+				p += j
+				j = p + len(tail[p:]) - len(strings.TrimLeft(tail[p:], "`"))
+				if j-p == n {
+					// Preserve visible code in headings, but keep it out of link syntax.
+					result.WriteString(strings.NewReplacer("[", "&#91;", "]", "&#93;", "(", "&#40;", ")", "&#41;").Replace(html.EscapeString(tail[:p])))
+					tail = tail[j:]
+					break
+				}
+			}
+			line = tail
+		} else if strings.HasPrefix(line, "<!--") {
 			line, *hidden = line[4:], true
 		} else if element := tag.FindString(line); element != "" {
 			elements = append(elements, element)
@@ -139,9 +156,7 @@ func parse(data string) document {
 				continue
 			}
 		}
-		line, onLine := visible(code.ReplaceAllStringFunc(line, func(s string) string {
-			return strings.ReplaceAll(html.EscapeString(s[1:len(s)-1]), "[", "&#91;")
-		}), &hidden)
+		line, onLine := visible(line, &hidden)
 		line = d.collect(line)
 		if m := heading.FindStringSubmatch(line); m != nil {
 			base := strings.Map(func(r rune) rune {
@@ -339,7 +354,7 @@ func main() {
 	}
 	rev := strings.TrimSpace(git("rev-parse", "--verify", "HEAD"))
 	original := git("show", baseline+":README.md")
-	t := tree{rev, make(map[string]bool), make(map[string]document), make(map[string]bool), make(map[string]bool)}
+	t := tree{rev, map[string]bool{".": false}, make(map[string]document), make(map[string]bool), make(map[string]bool)}
 	var readme string
 	bad := false
 	for _, row := range strings.Split(git("ls-tree", "-rtz", "--full-tree", rev), "\x00") {

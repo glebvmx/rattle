@@ -103,10 +103,27 @@ func TestLocalLinks(t *testing.T) {
 }
 
 func TestEmbeddedLinks(t *testing.T) {
+	stray := parse("<span title=\"`\">A</span> <img src=\"missing.png\"> <span title=\"`\">B</span> " +
+		"``<img src='example.png'>`` [next](next.md)")
+	if !stray.images["missing.png"] || stray.images["example.png"] || len(stray.links) != 2 {
+		t.Fatal(stray.links)
+	}
 	doc := parse("[![logo](ok.png)](missing.md)\n[License](<LICENSE>)\n" +
 		`<img src="missing.png" title="<!--">` + "\n[still visible](absent)")
 	if !reflect.DeepEqual(doc.links, []string{"ok.png", "missing.md", "LICENSE", "missing.png", "absent"}) || !doc.images["missing.png"] || !doc.images["ok.png"] {
 		t.Fatalf("links=%q images=%v", doc.links, doc.images)
+	}
+}
+
+func TestRootLinks(t *testing.T) {
+	files := tree{paths: map[string]bool{".": false, "docs": false}, docs: map[string]document{"README.md": parse("# Welcome")}}
+	for from, link := range map[string]string{"README.md": "./", "docs/README.md": "../", "docs/index.md": "../#welcome"} {
+		if err := files.checkLink(from, link); err != nil {
+			t.Fatal(from, err)
+		}
+	}
+	if files.checkLink("docs/index.md", "../../") == nil {
+		t.Fatal("escaped root")
 	}
 }
 
