@@ -35,8 +35,8 @@ var (
 	stale   = regexp.MustCompile(`(?i)glebvmx(/|%2f|:|%3a)rattle($|[^a-z0-9_-])`)
 	lines   = regexp.MustCompile(`^L([1-9][0-9]*)(-L([1-9][0-9]*))?$`)
 	heading = regexp.MustCompile(`^#{1,6}[ \t]+(.+)$`)
-	inline  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
-	tag     = regexp.MustCompile(`(?i)<[a-z][\w:-]*(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*\s*/?>`)
+	inline  = regexp.MustCompile(`(!?)\[([^\[\]]*)\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
+	tag     = regexp.MustCompile(`(?i)^<[a-z][\w:-]*(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)+\s*/?>`)
 	attr    = regexp.MustCompile(`\s+([\w:.-]+)\s*=\s*("[^"]*"|'[^']*')`)
 	code    = regexp.MustCompile("`[^`\n]+`")
 )
@@ -62,8 +62,11 @@ type document struct {
 	badgeLink  bool
 }
 
-func visible(line string, hidden *bool) string {
+// Consume a quoted attribute as part of its tag before interpreting comment
+// delimiters. Leave bare angle-bracket destinations like <LICENSE> in text.
+func visible(line string, hidden *bool) (string, []string) {
 	var result strings.Builder
+	var elements []string
 	for {
 		if *hidden {
 			_, rest, ok := strings.Cut(line, "-->")
@@ -72,14 +75,40 @@ func visible(line string, hidden *bool) string {
 			}
 			line, *hidden = rest, false
 		}
-		before, rest, ok := strings.Cut(line, "<!--")
-		result.WriteString(before)
-		if !ok {
+		i := strings.IndexByte(line, '<')
+		if i < 0 {
+			result.WriteString(line)
 			break
 		}
-		line, *hidden = rest, true
+		result.WriteString(line[:i])
+		line = line[i:]
+		if strings.HasPrefix(line, "<!--") {
+			line, *hidden = line[4:], true
+		} else if element := tag.FindString(line); element != "" {
+			elements = append(elements, element)
+			line = line[len(element):]
+		} else {
+			result.WriteByte('<')
+			line = line[1:]
+		}
 	}
-	return result.String()
+	return result.String(), elements
+}
+
+// Reduce inline images before resolving an enclosing link. Never turn a
+// destination into new Markdown during this reduction.
+func (d *document) collect(line string) string {
+	for inline.MatchString(line) {
+		for _, m := range inline.FindAllStringSubmatch(line, -1) {
+			target := html.UnescapeString(strings.Trim(m[3], "<>"))
+			d.links = append(d.links, target)
+			if m[1] != "" {
+				d.images[target] = true
+			}
+		}
+		line = inline.ReplaceAllString(line, "$2")
+	}
+	return line
 }
 
 // The fork uses ATX headings, inline links and quoted HTML attributes.
@@ -103,9 +132,10 @@ func parse(data string) document {
 			fence = line[:len(line)-len(strings.TrimLeft(line, line[:1]))]
 			continue
 		}
-		line = visible(code.ReplaceAllStringFunc(line, func(s string) string {
+		line, onLine := visible(code.ReplaceAllStringFunc(line, func(s string) string {
 			return strings.ReplaceAll(html.EscapeString(s[1:len(s)-1]), "[", "&#91;")
 		}), &hidden)
+		line = d.collect(line)
 		if m := heading.FindStringSubmatch(line); m != nil {
 			base := strings.Map(func(r rune) rune {
 				switch {
@@ -115,7 +145,7 @@ func parse(data string) document {
 					return unicode.ToLower(r)
 				}
 				return -1
-			}, html.UnescapeString(inline.ReplaceAllString(strings.TrimSpace(strings.TrimRight(m[1], "#")), "$2")))
+			}, html.UnescapeString(strings.TrimSpace(strings.TrimRight(m[1], "#"))))
 			id := base
 			for n := 1; d.anchors[id]; n++ {
 				id = fmt.Sprintf("%s-%d", base, n)
@@ -124,18 +154,6 @@ func parse(data string) document {
 		}
 		if raw == "<details>" && line == raw && strings.HasPrefix(data[start:], open) {
 			d.disclosure = start
-		}
-		var onLine []string
-		line = tag.ReplaceAllStringFunc(line, func(element string) string {
-			onLine = append(onLine, element)
-			return ""
-		})
-		for _, m := range inline.FindAllStringSubmatch(line, -1) {
-			target := html.UnescapeString(strings.Trim(m[3], "<>"))
-			d.links = append(d.links, target)
-			if m[1] != "" {
-				d.images[target] = true
-			}
 		}
 		for i, element := range onLine {
 			if i > 0 && onLine[i-1] == `<a href="`+workflow+`">` && strings.HasPrefix(element, `<img src="`+html.EscapeString(badge)+`"`) && strings.Contains(raw, onLine[i-1]+element+"</a>") {

@@ -11,7 +11,9 @@ go run ci/docs/main.go
 
 The checker reads committed Git objects at HEAD. Untracked files cannot satisfy links. It checks the [fork README](../../README.md), including its logo, workflow badge and exact original text, and relative paths and heading fragments in fork Markdown. It also checks the former fork name in scripts, CI and other fork files. The historical rename and the two explicit negative test inputs are preserved.
 
-Use ATX headings, single-line inline Markdown links and images, or quoted HTML `href` and `src` attributes. Use ordinary fenced examples for text that should not be treated as links. The checker models this subset of GitHub Markdown. It does not render pages or inspect reference-style links, external fragments or all possible Unicode heading IDs. Continue the [visual review](../../CONTRIBUTING.md#supply-evidence).
+Use simple ATX headings and single-line inline links or images with plain labels, including a linked image. Use quoted attributes on single-line HTML tags. Preserve the current badge markup and the upstream disclosure on their own lines. Use ordinary fenced examples for text that should not be treated as links.
+
+This is a lint check for the conventions in this tree. It does not render GitHub Markdown. Review reference links, escapes, nested formatting, multi-line constructs, complex heading IDs and external fragments separately. Continue the [visual review](../../CONTRIBUTING.md#supply-evidence).
 
 For tracked symlinks, the checker reads the target from Git and rejects cycles, absolute targets and traversal outside the tree. For links to source files it checks bounds on fragments such as `#L12-L14`.
 

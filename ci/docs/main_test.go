@@ -91,6 +91,14 @@ func TestLocalLinks(t *testing.T) {
 	}
 }
 
+func TestEmbeddedLinks(t *testing.T) {
+	doc := parse("[![logo](ok.png)](missing.md)\n[License](<LICENSE>)\n" +
+		`<img src="missing.png" title="<!--">` + "\n[still visible](absent)")
+	if !reflect.DeepEqual(doc.links, []string{"ok.png", "missing.md", "LICENSE", "missing.png", "absent"}) || !doc.images["missing.png"] || !doc.images["ok.png"] {
+		t.Fatalf("links=%q images=%v", doc.links, doc.images)
+	}
+}
+
 func TestReadme(t *testing.T) {
 	attrs := parse(`<a href="BUILD.md" title="example href='missing.md' [text](absent) > end">Build</a><a data-href="false">extra</a>`)
 	if !reflect.DeepEqual(attrs.links, []string{"BUILD.md"}) {
