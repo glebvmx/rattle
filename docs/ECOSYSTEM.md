@@ -23,6 +23,8 @@ Before adopting a Rattler registry, test the same pinned module in an isolated c
 
 ## Selective backlog
 
+See the [adoption plan](ADOPTION.md) for the experiment results and the proposed static registry.
+
 1. Test verification status reporting on true, false and interrupted claims. Compare exit codes and reported outcomes. Inventory assumptions in slow-kernel and trusted-base jobs against both kernels and the original threat model.
 2. Evaluate a local registry with identical lockfile and input hashes on a disconnected, empty cache. Evaluate portable Guizo checks and Rattlex packaging separately, requiring the same ABI, proofs and consumer results.
 3. Review compiler, kernel and model changes individually. Require a licensed, pinned patch, a statement-level comparison, rejection tests and both consumers before any port. A single sample cannot establish long-term maintenance or soundness.
