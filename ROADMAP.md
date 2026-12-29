@@ -6,7 +6,7 @@ The first milestone covers provenance, attribution, independent backup, restorat
 
 ## Establish evidence
 
-Complete the dependency archive. Compare two isolated source bootstraps, including a cold offline run. Run the standard tests and independent proof checks, record negative cases, and check existing LZ4 and ACL consumers. Publish reproducible measurements alongside the trusted computing base and open limitations.
+The two authorized [offline controls](ci/stand/README.md#offline-controls) are complete. Preserve the dependency archive, control A and the [verification records](VERIFICATION.md#ci-scope) for upstream, LZ4 and ACL. Keep B for comparison. Cross-machine reproducibility and broader independent proof coverage remain open. No further bootstrap is authorized for this baseline.
 
 ## Evaluate future changes
 
