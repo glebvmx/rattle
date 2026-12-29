@@ -5,25 +5,26 @@ package main
 
 import (
 	"crypto/sha256"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
 
 const (
-	source = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
-	tag    = "upstream-2026-12-17-3237c1496"
-	bundle = "876f402403dff73887087d40722ac24d5296bfe41920ddf827f811916625515f"
-	deb    = "172a04715f6b81da1eb25130a6d928dc976da7d3830767499f71b110fd500505"
-	binary = "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0"
-	bazel  = "7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c"
-	lz4    = "d42e896630e33e1801a043cf2a2ee8f8ef0e593e"
-	acl    = "c68d82d55426a178ed811b88ac725fb0710b5180"
+	source   = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+	tag      = "upstream-2026-12-17-3237c1496"
+	bundle   = "876f402403dff73887087d40722ac24d5296bfe41920ddf827f811916625515f"
+	compiler = "d1f3a4fe775e090cf5aea9930d5a35e694679372661772f3e90e0321d9f6937f"
+	lz4      = "cf87893c62ecd02e38afd547baee3639db9272f0"
+	acl      = "c68d82d55426a178ed811b88ac725fb0710b5180"
 )
 
 func check(err error) {
@@ -70,70 +71,133 @@ func download(file, url, digest string) {
 	verify(file, digest)
 }
 
-func consumer(name, pin string) {
-	run(".", "git", "init", "-q", name)
-	run(name, "git", "fetch", "--depth=1", "https://github.com/glebvmx/"+name+".git", pin)
-	run(name, "git", "checkout", "--detach", "FETCH_HEAD")
-	head(name, pin)
+func consumer(dir, name, pin string) {
+	namePath := filepath.Join(dir, name)
+	run(".", "git", "init", "-q", namePath)
+	run(namePath, "git", "fetch", "--depth=1", "https://github.com/glebvmx/"+name+".git", pin)
+	run(namePath, "git", "checkout", "--detach", "FETCH_HEAD")
+	head(namePath, pin)
+}
+
+type status struct {
+	Context, State, Description string
+	Creator                     struct {
+		ID          int64
+		Type, Login string
+	}
+}
+
+// The commit-specific endpoint returns newest first. Never fall back to
+// an older success on a later rejection or an unrecognized author.
+func verdict(rows []status, context, description string) (bool, error) {
+	for _, row := range rows {
+		if row.Context != context {
+			continue
+		}
+		if row.Creator.ID != 40228716 || row.Creator.Type != "User" || row.Creator.Login != "glebvmx" {
+			return false, fmt.Errorf("untrusted author for %s", context)
+		}
+		if row.State == "pending" {
+			return false, nil
+		}
+		if row.State != "success" || row.Description != description {
+			return false, fmt.Errorf("latest %s status does not confirm these inputs", context)
+		}
+		return true, nil
+	}
+	return false, nil
+}
+
+func confirm(sha, suite string) {
+	token := os.Getenv("GH_TOKEN")
+	if token == "" || os.Getenv("GITHUB_REPOSITORY") != "glebvmx/rattle" || os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" {
+		log.Fatal("wrong repository or missing read token")
+	}
+	manifest, err := os.ReadFile("ci/stand/" + suite + ".sha256")
+	check(err)
+	if len(manifest) == 0 {
+		log.Fatal("missing evidence pins")
+	}
+	desc := fmt.Sprintf("evidence=%x", sha256.Sum256(manifest))
+	context := "rattle/" + suite
+	log.Println(sha, context, desc)
+	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	url := "https://api.github.com/repos/glebvmx/rattle/commits/" + sha + "/statuses?per_page=100"
+	deadline := time.Now().Add(45 * time.Minute)
+	for {
+		req, err := http.NewRequest(http.MethodGet, url, nil)
+		check(err)
+		req.Header.Set("Authorization", "Bearer "+token)
+		res, err := client.Do(req)
+		check(err)
+		if res.StatusCode != http.StatusOK {
+			res.Body.Close()
+			log.Fatalf("status API returned %d", res.StatusCode)
+		}
+		var rows []status
+		err = json.NewDecoder(io.LimitReader(res.Body, 4<<20)).Decode(&rows)
+		res.Body.Close()
+		check(err)
+		ok, err := verdict(rows, context, desc)
+		check(err)
+		if ok {
+			log.Println("confirmed", sha, context)
+			return
+		}
+		if time.Until(deadline) < 30*time.Second {
+			log.Fatal("missing recent confirmation for ", context)
+		}
+		time.Sleep(30 * time.Second)
+	}
 }
 
 func main() {
 	if len(os.Args) != 2 {
 		log.Fatal("expected integrity, upstream, lz4 or acl")
 	}
+	sha := os.Getenv("EXPECTED_SHA")
+	if !regexp.MustCompile("^[0-9a-f]{40}$").MatchString(sha) {
+		log.Fatal("invalid commit")
+	}
+	head(".", sha)
+	verify("ci/stand/compiler.sha256", "da5e2448ca2c705b4e5245e81a245f23aaa75d0c49912411729f4be997ead773")
 	suite := os.Args[1]
-	switch suite {
-	case "integrity":
-		head(".", os.Getenv("EXPECTED_SHA"))
+	if suite == "integrity" {
 		run(".", "git", "merge-base", "--is-ancestor", source, "HEAD")
 		run(".", "git", "diff", "--exit-code", source, "HEAD", "--", "antt", "rattle", "skills", "x86-model", "AGENTS.md", "CLAUDE.md", "LICENSE", "NOTICE")
 		run(".", "sha256sum", "--strict", "-c", "ci/build-inputs.sha256")
 		return
-	case "upstream", "lz4", "acl":
+	}
+	tmp, err := os.MkdirTemp("", "rattle-")
+	check(err)
+	defer os.RemoveAll(tmp)
+	switch suite {
+	case "upstream":
+		archive := filepath.Join(tmp, "source.bundle")
+		download(archive, "https://github.com/glebvmx/rattle/releases/download/"+tag+"/anthropics-rattle.bundle", bundle)
+		run(tmp, "git", "clone", "-q", "-b", "main", archive, "source")
+		root := filepath.Join(tmp, "source")
+		head(root, source)
+		run(root, "git", "fsck", "--full", "--strict")
+	case "lz4":
+		consumer(tmp, "rattle-rnd", lz4)
+		root := filepath.Join(tmp, "rattle-rnd")
+		verify(filepath.Join(root, "ci/stand/proofs.sha256"), "d0e1d125e9986aa4b347866af946c80fca4c210a6189af3d2630344c9b3a6c23")
+		pin, err := os.ReadFile(filepath.Join(root, "ci/stand/toolchain.sha256"))
+		check(err)
+		if string(pin) != compiler+"  vendor/rattle/build/rattle\n" {
+			log.Fatal("LZ4 requires a different compiler")
+		}
+		run(root, "sha256sum", "--strict", "-c", "delivery/inputs.sha256")
+	case "acl":
+		consumer(tmp, "rattle-acl-engine", acl)
+		policy, err := os.ReadFile(filepath.Join(tmp, "rattle-acl-engine/scripts/toolchain.sh"))
+		check(err)
+		if !strings.Contains(string(policy), "\ncompiler="+compiler+"\n") {
+			log.Fatal("ACL does not accept control A. Require a reviewed consumer revision and full stand verification.")
+		}
 	default:
 		log.Fatal("unknown suite")
 	}
-
-	tmp, err := os.MkdirTemp("", "rattle-")
-	check(err)
-	check(os.Chdir(tmp))
-	download("source.bundle", "https://github.com/glebvmx/rattle/releases/download/"+tag+"/anthropics-rattle.bundle", bundle)
-	run(".", "git", "clone", "-q", "-b", "main", "./source.bundle", "source")
-	head("source", source)
-	run("source", "git", "fsck", "--full", "--strict")
-	download("rattle.deb", "https://github.com/glebvmx/rattle-rnd/releases/download/compiler-0.1.0-git3237c1496/rattle_0.1.0%2Bgit3237c1496-1_amd64.deb", deb)
-	run(".", "dpkg-deb", "-x", "rattle.deb", "package")
-	verify("package/usr/bin/rattle", binary)
-	root := filepath.Join(tmp, "source/rattle")
-	run(".", "install", "-D", "package/usr/bin/rattle", root+"/build/rattle")
-	verify(root+"/build/rattle", binary)
-	download("bazel", "https://releases.bazel.build/9.3.1/release/bazel-9.3.1-linux-x86_64", bazel)
-	check(os.Chmod("bazel", 0755))
-	check(os.Symlink("bazel", "bazelisk"))
-	check(os.Setenv("PATH", tmp+":"+os.Getenv("PATH")))
-	check(os.Setenv("BAZELISK_VERIFY_SHA256", bazel))
-	run(".", "bazel", "--version")
-	switch suite {
-	case "upstream":
-		run(root, "bazel", "test", "--lockfile_mode=error", "//tests/programs/cat:all")
-		verify(root+"/bazel-bin/rattle", binary)
-	case "lz4":
-		const dir = "rattle-rnd"
-		consumer(dir, lz4)
-		check(os.MkdirAll(dir+"/vendor", 0755))
-		check(os.Symlink(root, dir+"/vendor/rattle"))
-		run(dir, "bash", "ci/check.sh")
-		run(dir, "bazel", "build", "--lockfile_mode=error", "//ci:proofs", "//migration:proofs")
-		run(dir, "sha256sum", "--strict", "-c", "delivery/proofs.sha256")
-		run(dir, "bazel", "test", "--lockfile_mode=error", "--test_output=errors", "//ci:decode_test")
-		verify(dir+"/bazel-bin/external/rattle+/rattle", binary)
-	case "acl":
-		const dir = "rattle-acl-engine"
-		consumer(dir, acl)
-		check(os.Setenv("RATTLE_ROOT", root))
-		run(dir, "bazel", "fetch", "--override_module=rattle="+root, "//:rattle_net_acl", "//checks:check_acl", "//wire:wire_probe")
-		run(dir, "bash", "scripts/verify.sh")
-		verify(dir+"/bazel-bin/external/rattle+/rattle", binary)
-	}
-	verify(root+"/build/rattle", binary)
+	confirm(sha, suite)
 }
