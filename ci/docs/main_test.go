@@ -92,11 +92,21 @@ func TestLocalLinks(t *testing.T) {
 }
 
 func TestReadme(t *testing.T) {
+	attrs := parse(`<a href="BUILD.md" title="example href='missing.md' [text](absent) > end">Build</a><a data-href="false">extra</a>`)
+	if !reflect.DeepEqual(attrs.links, []string{"BUILD.md"}) {
+		t.Fatal(attrs.links)
+	}
 	const original = "# Rattle\n\nAn original line.\n"
 	ok := `<img src="` + logo + `"><a href="` + workflow + `"><img src="` + html.EscapeString(badge) + `"></a>` +
 		"\n" + open + original + "\n</details>\n"
 	if err := checkREADME(ok, original, parse(ok)); err != nil {
 		t.Fatal(err)
+	}
+	for _, hidden := range []string{"<!--", "~~~"} {
+		other := strings.Replace(ok, open, "<details>\n<summary>Other</summary>\n</details>\n"+hidden+"\n"+open, 1)
+		if checkREADME(other, original, parse(other)) == nil {
+			t.Fatal("accepted hidden disclosure")
+		}
 	}
 	for _, change := range [][2]string{
 		{"line.", "line. "}, {"</details>", ""}, {"<summary>", "<summary>Other "},

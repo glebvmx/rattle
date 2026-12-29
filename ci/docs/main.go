@@ -36,7 +36,8 @@ var (
 	lines   = regexp.MustCompile(`^L([1-9][0-9]*)(-L([1-9][0-9]*))?$`)
 	heading = regexp.MustCompile(`^#{1,6}[ \t]+(.+)$`)
 	inline  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
-	attr    = regexp.MustCompile(`(?i)\s(href|src)\s*=\s*("[^"]*"|'[^']*')`)
+	tag     = regexp.MustCompile(`(?i)<[a-z][\w:-]*(?:\s+[\w:.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*\s*/?>`)
+	attr    = regexp.MustCompile(`\s+([\w:.-]+)\s*=\s*("[^"]*"|'[^']*')`)
 	code    = regexp.MustCompile("`[^`\n]+`")
 )
 
@@ -54,11 +55,11 @@ func stalePath(name, data string) bool {
 }
 
 type document struct {
-	anchors   map[string]bool
-	links     []string
-	images    map[string]bool
-	details   bool
-	badgeLink bool
+	anchors    map[string]bool
+	links      []string
+	images     map[string]bool
+	disclosure int // byte offset of a visible upstream disclosure, or -1
+	badgeLink  bool
 }
 
 func visible(line string, hidden *bool) string {
@@ -84,10 +85,13 @@ func visible(line string, hidden *bool) string {
 // The fork uses ATX headings, inline links and quoted HTML attributes.
 // Ignore examples in fenced blocks and inline code when collecting links.
 func parse(data string) document {
-	d := document{anchors: make(map[string]bool), images: make(map[string]bool)}
+	d := document{anchors: make(map[string]bool), images: make(map[string]bool), disclosure: -1}
 	var fence string
 	var hidden bool
+	next := 0
 	for _, raw := range strings.Split(data, "\n") {
+		start := next
+		next += len(raw) + 1
 		line := strings.TrimSpace(raw)
 		if fence != "" {
 			if strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == "" {
@@ -118,12 +122,14 @@ func parse(data string) document {
 			}
 			d.anchors[id] = true
 		}
-		if raw == "<details>" && line == raw {
-			d.details = true
+		if raw == "<details>" && line == raw && strings.HasPrefix(data[start:], open) {
+			d.disclosure = start
 		}
-		if strings.Contains(line, `<a href="`+workflow+`"><img src="`+html.EscapeString(badge)+`"`) && strings.Contains(line, "></a>") {
-			d.badgeLink = true
-		}
+		var onLine []string
+		line = tag.ReplaceAllStringFunc(line, func(element string) string {
+			onLine = append(onLine, element)
+			return ""
+		})
 		for _, m := range inline.FindAllStringSubmatch(line, -1) {
 			target := html.UnescapeString(strings.Trim(m[3], "<>"))
 			d.links = append(d.links, target)
@@ -131,11 +137,20 @@ func parse(data string) document {
 				d.images[target] = true
 			}
 		}
-		for _, m := range attr.FindAllStringSubmatch(line, -1) {
-			target := html.UnescapeString(m[2][1 : len(m[2])-1])
-			d.links = append(d.links, target)
-			if strings.EqualFold(m[1], "src") {
-				d.images[target] = true
+		for i, element := range onLine {
+			if i > 0 && onLine[i-1] == `<a href="`+workflow+`">` && strings.HasPrefix(element, `<img src="`+html.EscapeString(badge)+`"`) && strings.Contains(raw, onLine[i-1]+element+"</a>") {
+				d.badgeLink = true
+			}
+			for _, m := range attr.FindAllStringSubmatch(element, -1) {
+				key := strings.ToLower(m[1])
+				if key != "src" && key != "href" {
+					continue
+				}
+				target := html.UnescapeString(m[2][1 : len(m[2])-1])
+				d.links = append(d.links, target)
+				if key == "src" {
+					d.images[target] = true
+				}
 			}
 		}
 	}
@@ -143,7 +158,7 @@ func parse(data string) document {
 }
 
 func checkREADME(data, original string, doc document) error {
-	if !doc.details || original == "" || strings.Count(data, open) != 1 || !strings.Contains(data, "\n"+open+original+"\n</details>\n") {
+	if doc.disclosure < 0 || original == "" || strings.Count(data, open) != 1 || !strings.HasPrefix(data[doc.disclosure:], open+original+"\n</details>\n") {
 		return fmt.Errorf("original README disclosure differs from %s", baseline)
 	}
 	if !doc.images[logo] || !doc.images[badge] || !doc.badgeLink {
