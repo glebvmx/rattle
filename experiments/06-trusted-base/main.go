@@ -66,6 +66,15 @@ func explained(body string) bool {
 			}
 			continue
 		}
+		// A heading ends this section even if the rest of the heading
+		// contains a comment. Never use prose from another section.
+		if found && heading.MatchString(line) {
+			break
+		}
+		if line == "## Soundness" {
+			found = true
+			continue
+		}
 		// Only outside a fence can an HTML comment affect prose. Discard
 		// whole comment lines without joining either side into new syntax.
 		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
@@ -87,13 +96,6 @@ func explained(body string) bool {
 			continue
 		}
 		if strings.HasPrefix(line, ">") {
-			continue
-		}
-		if heading.MatchString(line) {
-			if found {
-				break
-			}
-			found = line == "## Soundness"
 			continue
 		}
 		if found {

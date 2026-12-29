@@ -31,6 +31,21 @@ func TestPaths(t *testing.T) {
 	}
 }
 
+func TestSectionBoundary(t *testing.T) {
+	for level := 1; level <= 6; level++ {
+		for _, suffix := range []string{" Tests", " Tests <!-- note -->", " <!-- note -->", "\tTests <!-- note -->", ""} {
+			next := strings.Repeat("#", level) + suffix
+			outside := "\n   " + next + "\nThis change keeps the existing TCB unchanged."
+			if explained("## Soundness\n" + outside) {
+				t.Errorf("borrowed prose from %q", next)
+			}
+			if !explained(reason + outside + " TODO") {
+				t.Errorf("borrowed a placeholder from %q", next)
+			}
+		}
+	}
+}
+
 func TestProse(t *testing.T) {
 	for _, body := range []string{
 		"~~~go\ncode\n   ~~~  \n" + reason,
