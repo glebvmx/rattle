@@ -1,3 +1,3 @@
-module github.com/glebvmx/rattle/experiments
+module github.com/glebvmx/rattler/experiments
 
 go 1.22

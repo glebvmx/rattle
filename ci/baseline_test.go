@@ -9,7 +9,7 @@ func TestForkRepository(t *testing.T) {
 		name, repo, id string
 		allowed        bool
 	}{
-		{"original", "glebvmx/rattle", id, true},
+		{"old name", "glebvmx/rattle", id, false},
 		{"renamed", "glebvmx/rattler", id, true},
 		{"original reused", "glebvmx/rattle", "1515572436", false},
 		{"wrong fork", "glebvmx/rattler", "1500835946", false},
@@ -45,7 +45,7 @@ func TestLocalBundleOnly(t *testing.T) {
 	t.Setenv("GITHUB_REPOSITORY", "")
 	t.Setenv("GITHUB_REPOSITORY_ID", "")
 	url, err := bundleURL()
-	want := "https://github.com/glebvmx/rattle/releases/download/" + tag + "/anthropics-rattle.bundle"
+	want := "https://github.com/glebvmx/rattler/releases/download/" + tag + "/anthropics-rattle.bundle"
 	if err != nil || url != want || forkRepository() != "" {
 		t.Fatalf("local recovery got repository %q, bundle %q, error %v", forkRepository(), url, err)
 	}
