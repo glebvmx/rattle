@@ -65,10 +65,23 @@ jobs:
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
+      statuses: read
     steps:
       - name: Require source checks and all three regressions
         env:
           INPUTS: ${{ needs.inputs.result }}
           REGRESSION: ${{ needs.regression.result }}
         run: test "$INPUTS" = success && test "$REGRESSION" = success
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Recheck current attestations after the matrix
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        run: go run ci/baseline.go final

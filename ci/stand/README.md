@@ -51,6 +51,11 @@ reuse a status on another commit. The same revision's push and PR can read
 one status. An absent result, wrong owner, changed digest, rejection or
 pending status cannot authorize a merge. Actions considers the most recent
 100 statuses and waits up to 45 minutes for a missing or pending result.
+The final job rereads all three statuses without polling. Before merging,
+require these three contexts directly in the branch rules, in addition
+to Baseline integrity and Independent review. A successful workflow by
+itself cannot detect a later revocation. Recheck each latest author,
+state and evidence hash against the approved head at merge time.
 
 **ACL is blocked.** The [pinned verifier](https://github.com/glebvmx/rattle-acl-engine/blob/c68d82d55426a178ed811b88ac725fb0710b5180/scripts/toolchain.sh)
 requires a different compiler. No accepted ACL evidence manifest exists

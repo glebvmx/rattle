@@ -3,6 +3,16 @@ package main
 
 import "testing"
 
+func TestRevokedWithDifferentCase(t *testing.T) {
+	good := status{Context: "rattle/lz4", State: "success", Description: "evidence=pin"}
+	good.Creator.ID, good.Creator.Login, good.Creator.Type = 40228716, "glebvmx", "User"
+	rejected := good
+	rejected.Context, rejected.State = "Rattle/LZ4", "failure"
+	if ok, err := verdict([]status{rejected, good}, good.Context, good.Description); ok || err == nil {
+		t.Fatal("ignored the latest rejection")
+	}
+}
+
 func TestVerdict(t *testing.T) {
 	good := status{Context: "rattle/lz4", State: "success", Description: "evidence=pin"}
 	good.Creator.ID, good.Creator.Login, good.Creator.Type = 40228716, "glebvmx", "User"

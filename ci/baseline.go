@@ -91,7 +91,7 @@ type status struct {
 // an older success on a later rejection or an unrecognized author.
 func verdict(rows []status, context, description string) (bool, error) {
 	for _, row := range rows {
-		if row.Context != context {
+		if !strings.EqualFold(row.Context, context) {
 			continue
 		}
 		if row.Creator.ID != 40228716 || row.Creator.Type != "User" || row.Creator.Login != "glebvmx" {
@@ -108,7 +108,7 @@ func verdict(rows []status, context, description string) (bool, error) {
 	return false, nil
 }
 
-func confirm(sha, suite string) {
+func confirm(sha, suite string, wait bool) {
 	token := os.Getenv("GH_TOKEN")
 	if token == "" || os.Getenv("GITHUB_REPOSITORY") != "glebvmx/rattle" || os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" {
 		log.Fatal("wrong repository or missing read token")
@@ -144,7 +144,7 @@ func confirm(sha, suite string) {
 			log.Println("confirmed", sha, context)
 			return
 		}
-		if time.Until(deadline) < 30*time.Second {
+		if !wait || time.Until(deadline) < 30*time.Second {
 			log.Fatal("missing recent confirmation for ", context)
 		}
 		time.Sleep(30 * time.Second)
@@ -153,7 +153,7 @@ func confirm(sha, suite string) {
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("expected integrity, upstream, lz4 or acl")
+		log.Fatal("expected integrity, upstream, lz4, acl or final")
 	}
 	sha := os.Getenv("EXPECTED_SHA")
 	if !regexp.MustCompile("^[0-9a-f]{40}$").MatchString(sha) {
@@ -162,6 +162,12 @@ func main() {
 	head(".", sha)
 	verify("ci/stand/compiler.sha256", "da5e2448ca2c705b4e5245e81a245f23aaa75d0c49912411729f4be997ead773")
 	suite := os.Args[1]
+	if suite == "final" {
+		for _, name := range []string{"upstream", "lz4", "acl"} {
+			confirm(sha, name, false)
+		}
+		return
+	}
 	if suite == "integrity" {
 		run(".", "git", "merge-base", "--is-ancestor", source, "HEAD")
 		run(".", "git", "diff", "--exit-code", source, "HEAD", "--", "antt", "rattle", "skills", "x86-model", "AGENTS.md", "CLAUDE.md", "LICENSE", "NOTICE")
@@ -199,5 +205,5 @@ func main() {
 	default:
 		log.Fatal("unknown suite")
 	}
-	confirm(sha, suite)
+	confirm(sha, suite, true)
 }
