@@ -33,7 +33,7 @@ jobs:
             1976fa6c33b153fdbc921157169ae4952315018c|e722d78745ee1ea0eb5875279bcef14c8cadc05e)
               # First adoption on develop and main. Neither tree has the checker.
               git -C "$GITHUB_WORKSPACE" --no-replace-objects show "$HEAD_SHA:$file" > gate.go
-              echo '5593a654c3a4a2ccef5b2f90855457d9b461f61a6cac5c10de4e439d0283adf8  gate.go' | sha256sum --strict -c -
+              echo 'f1c60d0ac110f19a5a4ed66f85c44672867400526408a922aa34357cd6b4c52a  gate.go' | sha256sum --strict -c -
               ;;
             *)
               git -C "$GITHUB_WORKSPACE" --no-replace-objects show "$BASE:$file" > gate.go

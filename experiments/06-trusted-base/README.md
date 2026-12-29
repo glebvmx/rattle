@@ -19,7 +19,11 @@ Use that exact heading and at least six words of prose including “TCB”,
 at the next hash heading. Use plain paragraphs. Lines containing HTML
 comments, fenced code, indented code and
 quoted lines do not supply an explanation. Remove TODO, TBD and FIXME.
-These are simple text checks. The independent reviewer judges the argument.
+The checker treats whole quoted and indented lines as inert. It recognizes
+top-level hash headings and fences plus HTML comments outside these
+examples. This is a text convention, with no rendering of nested Markdown
+or inline formatting. The independent reviewer checks the rendered PR
+and judges the argument.
 
 ## Running the policy
 

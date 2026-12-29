@@ -39,6 +39,21 @@ var (
 	words       = regexp.MustCompile(`\p{L}+`)
 )
 
+// Process each comment delimiter in order without interpreting its contents.
+func commentOpen(line string, open bool) bool {
+	for {
+		mark := "<!--"
+		if open {
+			mark = "-->"
+		}
+		_, rest, ok := strings.Cut(line, mark)
+		if !ok {
+			return open
+		}
+		line, open = rest, !open
+	}
+}
+
 // A deliberately narrow format for prose. The reviewer judges the argument.
 func explained(body string) bool {
 	var text strings.Builder
@@ -46,12 +61,7 @@ func explained(body string) bool {
 	found, comment := false, false
 	for _, raw := range strings.Split(body, "\n") {
 		if comment {
-			if _, after, closed := strings.Cut(raw, "-->"); closed {
-				if strings.Contains(after, "<!--") {
-					return false
-				}
-				comment = false
-			}
+			comment = commentOpen(raw, true)
 			continue
 		}
 		// Four columns of indentation cannot close a Markdown fence.
@@ -75,8 +85,10 @@ func explained(body string) bool {
 			found = true
 			continue
 		}
-		// Only outside a fence can an HTML comment affect prose. Discard
-		// whole comment lines without joining either side into new syntax.
+		// Quoted text cannot open a comment or a fenced example.
+		if strings.HasPrefix(line, ">") {
+			continue
+		}
 		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
 			info := strings.TrimLeft(line, line[:1])
 			if line[0] == '`' && strings.Contains(info, "`") {
@@ -85,17 +97,8 @@ func explained(body string) bool {
 			fence = line[:len(line)-len(info)]
 			continue
 		}
-		if _, tail, ok := strings.Cut(line, "<!--"); ok {
-			if _, after, closed := strings.Cut(tail, "-->"); closed {
-				if strings.Contains(after, "<!--") {
-					return false
-				}
-			} else {
-				comment = true
-			}
-			continue
-		}
-		if strings.HasPrefix(line, ">") {
+		if strings.Contains(line, "<!--") {
+			comment = commentOpen(line, false)
 			continue
 		}
 		if found {

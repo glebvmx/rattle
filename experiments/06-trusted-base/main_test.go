@@ -46,6 +46,25 @@ func TestSectionBoundary(t *testing.T) {
 	}
 }
 
+func TestCommentBoundaries(t *testing.T) {
+	for _, prefix := range []string{
+		"<!-- first --> <!-- second -->",
+		"<!-- first\n--> <!-- second -->",
+		"<!-- first --> <!-- second\n-->",
+		"<!-- first --> <!-- second --> <!-- third -->",
+		"> <!--",
+	} {
+		if !explained(prefix + "\n" + reason) {
+			t.Errorf("hid soundness after %q", prefix)
+		}
+	}
+	for _, quote := range []string{"> <!--", "  >> <!--", "> <!-- a --> <!-- b"} {
+		if explained("## Soundness\n" + quote + "\n## Tests\n-->\nThis change preserves the existing TCB.") {
+			t.Errorf("borrowed prose following %q", quote)
+		}
+	}
+}
+
 func TestProse(t *testing.T) {
 	for _, body := range []string{
 		"~~~go\ncode\n   ~~~  \n" + reason,
