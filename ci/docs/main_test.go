@@ -10,7 +10,7 @@ import (
 )
 
 func TestResolve(t *testing.T) {
-	files := tree{links: map[string]bool{"dir/link": true}}
+	files := tree{links: map[string]bool{"dir/link": true}, paths: map[string]bool{"dir": false}}
 	name, err := files.resolve("dir/link", func(string) string { return "../README.md" })
 	if err != nil || name != "README.md" {
 		t.Fatal(name, err)
@@ -19,6 +19,29 @@ func TestResolve(t *testing.T) {
 		if _, err := files.resolve("dir/link", func(string) string { return target }); err == nil {
 			t.Errorf("accepted %q", target)
 		}
+	}
+	files.links["dir/escape"] = true
+	read := func(name string) string {
+		if name == "dir/escape" {
+			return "../../outside"
+		}
+		return "escape/../README.md"
+	}
+	for _, file := range []string{"dir/link", "dir/escape/../README.md"} {
+		if _, err := files.resolve(file, read); err == nil {
+			t.Errorf("ignored intermediate symlink %q", file)
+		}
+	}
+}
+
+func TestFenceAndLinkedHeading(t *testing.T) {
+	doc := parse("~~~\n<!--\n~~~\n[broken](absent)\n~~~\n-->\n~~~\n## [Build](BUILD.md)")
+	if !reflect.DeepEqual(doc.links, []string{"absent", "BUILD.md"}) {
+		t.Fatalf("lost visible link between examples: %v", doc.links)
+	}
+	files := tree{paths: map[string]bool{"README.md": true}, docs: map[string]document{"README.md": doc}}
+	if files.checkLink("README.md", "#build") != nil || files.checkLink("README.md", "#buildbuildmd") == nil || files.checkLink("README.md", "absent") == nil {
+		t.Fatal("incorrect link or heading decision")
 	}
 }
 
@@ -44,7 +67,7 @@ func TestLocalLinks(t *testing.T) {
 		t.Fatalf("links = %q", doc.links)
 	}
 	files := tree{
-		paths:    map[string]bool{from: true, "BUILD.md": true, "LICENSE": true, "docs": false, "docs/brand/logo.png": true},
+		paths:    map[string]bool{from: true, "BUILD.md": true, "LICENSE": true, "docs": false, "docs/brand": false, "docs/brand/logo.png": true},
 		docs:     map[string]document{from: doc, "BUILD.md": parse("## A project's check as JSON (as built)")},
 		external: make(map[string]bool),
 	}
@@ -78,6 +101,7 @@ func TestReadme(t *testing.T) {
 	for _, change := range [][2]string{
 		{"line.", "line. "}, {"</details>", ""}, {"<summary>", "<summary>Other "},
 		{logo, "missing.png"}, {"branch=main", "branch=develop"}, {workflow, "elsewhere"},
+		{" href=", " data-href="}, {"<details>", "    <details>"}, {" src=", " data-src="},
 	} {
 		bad := strings.Replace(ok, change[0], change[1], 1)
 		if checkREADME(bad, original, parse(bad)) == nil {

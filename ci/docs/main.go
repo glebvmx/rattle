@@ -35,10 +35,9 @@ var (
 	stale   = regexp.MustCompile(`(?i)glebvmx(/|%2f|:|%3a)rattle($|[^a-z0-9_-])`)
 	lines   = regexp.MustCompile(`^L([1-9][0-9]*)(-L([1-9][0-9]*))?$`)
 	heading = regexp.MustCompile(`^#{1,6}[ \t]+(.+)$`)
-	inline  = regexp.MustCompile(`(!\[[^\]]*)?\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
-	attr    = regexp.MustCompile(`(?i)\b(href|src)\s*=\s*("[^"]*"|'[^']*')`)
+	inline  = regexp.MustCompile(`(!?)\[([^\]]*)\]\([ \t]*(<[^>]+>|([^()\s]|\([^()\s]*\))*)([ \t]+"[^"]*")?[ \t]*\)`)
+	attr    = regexp.MustCompile(`(?i)\s(href|src)\s*=\s*("[^"]*"|'[^']*')`)
 	code    = regexp.MustCompile("`[^`\n]+`")
-	comment = regexp.MustCompile(`(?s)<!--.*?-->`)
 )
 
 // Exempt only the rename record and the exact rejected inputs. In particular,
@@ -55,10 +54,31 @@ func stalePath(name, data string) bool {
 }
 
 type document struct {
-	anchors map[string]bool
-	links   []string
-	images  map[string]bool
-	details bool
+	anchors   map[string]bool
+	links     []string
+	images    map[string]bool
+	details   bool
+	badgeLink bool
+}
+
+func visible(line string, hidden *bool) string {
+	var result strings.Builder
+	for {
+		if *hidden {
+			_, rest, ok := strings.Cut(line, "-->")
+			if !ok {
+				break
+			}
+			line, *hidden = rest, false
+		}
+		before, rest, ok := strings.Cut(line, "<!--")
+		result.WriteString(before)
+		if !ok {
+			break
+		}
+		line, *hidden = rest, true
+	}
+	return result.String()
 }
 
 // The fork uses ATX headings, inline links and quoted HTML attributes.
@@ -66,18 +86,22 @@ type document struct {
 func parse(data string) document {
 	d := document{anchors: make(map[string]bool), images: make(map[string]bool)}
 	var fence string
-	for _, line := range strings.Split(comment.ReplaceAllString(data, ""), "\n") {
-		line = strings.TrimSpace(line)
+	var hidden bool
+	for _, raw := range strings.Split(data, "\n") {
+		line := strings.TrimSpace(raw)
 		if fence != "" {
 			if strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == "" {
 				fence = ""
 			}
 			continue
 		}
-		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+		if !hidden && (strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~")) {
 			fence = line[:len(line)-len(strings.TrimLeft(line, line[:1]))]
 			continue
 		}
+		line = visible(code.ReplaceAllStringFunc(line, func(s string) string {
+			return strings.ReplaceAll(html.EscapeString(s[1:len(s)-1]), "[", "&#91;")
+		}), &hidden)
 		if m := heading.FindStringSubmatch(line); m != nil {
 			base := strings.Map(func(r rune) rune {
 				switch {
@@ -87,19 +111,21 @@ func parse(data string) document {
 					return unicode.ToLower(r)
 				}
 				return -1
-			}, html.UnescapeString(strings.TrimSpace(strings.TrimRight(m[1], "#"))))
+			}, html.UnescapeString(inline.ReplaceAllString(strings.TrimSpace(strings.TrimRight(m[1], "#")), "$2")))
 			id := base
 			for n := 1; d.anchors[id]; n++ {
 				id = fmt.Sprintf("%s-%d", base, n)
 			}
 			d.anchors[id] = true
 		}
-		line = code.ReplaceAllString(line, "")
-		if line == "<summary>Original README by Anthropic</summary>" {
+		if raw == "<details>" && line == raw {
 			d.details = true
 		}
+		if strings.Contains(line, `<a href="`+workflow+`"><img src="`+html.EscapeString(badge)+`"`) && strings.Contains(line, "></a>") {
+			d.badgeLink = true
+		}
 		for _, m := range inline.FindAllStringSubmatch(line, -1) {
-			target := html.UnescapeString(strings.Trim(m[2], "<>"))
+			target := html.UnescapeString(strings.Trim(m[3], "<>"))
 			d.links = append(d.links, target)
 			if m[1] != "" {
 				d.images[target] = true
@@ -117,10 +143,10 @@ func parse(data string) document {
 }
 
 func checkREADME(data, original string, doc document) error {
-	if !doc.details || original == "" || strings.Count(data, open) != 1 || !strings.Contains(data, open+original+"\n</details>") {
+	if !doc.details || original == "" || strings.Count(data, open) != 1 || !strings.Contains(data, "\n"+open+original+"\n</details>\n") {
 		return fmt.Errorf("original README disclosure differs from %s", baseline)
 	}
-	if !doc.images[logo] || !doc.images[badge] {
+	if !doc.images[logo] || !doc.images[badge] || !doc.badgeLink {
 		return fmt.Errorf("missing Rattler logo or main push badge")
 	}
 	for _, link := range doc.links {
@@ -141,17 +167,40 @@ type tree struct {
 
 // Read the targets of referenced links only. Never dereference the worktree.
 func (t tree) resolve(file string, read func(string) string) (string, error) {
-	for hops := 0; t.links[file]; hops++ {
-		target := read(file)
-		if hops >= 40 || target == "" || path.IsAbs(target) {
-			return "", fmt.Errorf("unsafe or cyclic symlink %q", file)
+	parts := strings.Split(file, "/")
+	dir, hops := ".", 0
+	for len(parts) > 0 {
+		part := parts[0]
+		parts = parts[1:]
+		switch part {
+		case ".", "":
+			continue
+		case "..":
+			if dir == "." {
+				return "", fmt.Errorf("path leaves tree")
+			}
+			dir = path.Dir(dir)
+			continue
 		}
-		file = path.Join(path.Dir(file), target)
-		if file == ".." || strings.HasPrefix(file, "../") {
-			return "", fmt.Errorf("symlink leaves tree")
+		name := path.Join(dir, part)
+		if t.links[name] {
+			hops++
+			if hops > 40 {
+				return "", fmt.Errorf("cyclic symlink %q", name)
+			}
+			target := read(name)
+			if target == "" || path.IsAbs(target) {
+				return "", fmt.Errorf("unsafe symlink %q", name)
+			}
+			parts = append(strings.Split(target, "/"), parts...)
+			continue
 		}
+		if regular, ok := t.paths[name]; len(parts) > 0 && (!ok || regular) {
+			return "", fmt.Errorf("no such directory %q", name)
+		}
+		dir = name
 	}
-	return file, nil
+	return dir, nil
 }
 
 func lineRange(fragment, content string) bool {
@@ -188,7 +237,7 @@ func (t tree) checkLink(from, target string) error {
 		if path.IsAbs(u.Path) {
 			return fmt.Errorf("expected repository-relative link")
 		}
-		file = path.Join(path.Dir(from), u.Path)
+		file = path.Dir(from) + "/" + u.Path
 	}
 	file, err = t.resolve(file, func(link string) string { return git("show", t.rev+":"+link) })
 	if err != nil {
