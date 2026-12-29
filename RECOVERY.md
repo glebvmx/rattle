@@ -25,6 +25,30 @@ git -C recovered show-ref --head | awk '{print $1 "\t" $2}' | sort | diff -u ups
 (cd recovered && sha256sum --quiet -c ../licenses.sha256 && sha256sum -c ../build-inputs.sha256)
 ```
 
+## Restore the fork at 16600437
+
+The separate fork backup at `166004370489d65e762516d295ad5dca42cd8d39` contains 21 branches, one annotated tag and 60 reachable commits. It predates this procedure. It includes development history and the original upstream ref. Pull-request refs, GitHub settings, release assets, CI logs and the private control archives require separate preservation. Keep both files below outside the working repository. Verify these pins from an independently trusted copy before opening a bundle.
+
+The following restoration passed in an empty offline environment. Run it from the backup directory with Bash, Git and GNU coreutils.
+
+```sh
+set -euo pipefail
+echo '33add12efd1cdbf735ce3486bac850dcb1656d8449d509e20addffba7956875d  rattler-16600437.bundle
+433b5625edab765be472ed7f0bd261d5fc7979b06e27a31a6e4c7f6769ef2f52  refs.tsv' | sha256sum --strict -c -
+export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+test ! -e restored.git
+git init -q --bare --initial-branch=main restored.git
+git -C restored.git bundle verify "$PWD/rattler-16600437.bundle"
+git -C restored.git fetch --no-tags "$PWD/rattler-16600437.bundle" \
+  'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
+git -C restored.git for-each-ref --format='%(objectname)%09%(refname)' | LC_ALL=C sort -k2 | cmp refs.tsv -
+git -C restored.git fsck --full --strict
+test "$(git -C restored.git rev-parse HEAD)" = 166004370489d65e762516d295ad5dca42cd8d39
+test "$(git -C restored.git rev-parse HEAD^{tree})" = ca46bc51166dc7cd2fbde4d34e66367c4638a6a5
+```
+
+For a new snapshot, fetch all branch and tag refs into an empty bare repository. Set its symbolic HEAD explicitly with `git symbolic-ref HEAD refs/heads/main` in that repository. Check `git rev-parse --verify HEAD` against the independently selected main commit before creating the bundle. Compare its ref list in the format above with the sorted output of `git ls-remote --refs` for heads and tags before and after capture. If either comparison fails, discard the candidate snapshot. Use `git bundle create` with a new output filename and `HEAD --branches --tags`. Pin both new files and repeat the isolated restore before retiring any previous copy.
+
 ## Restore control A
 
 The public bundle restores the upstream Git tree. Baseline verification additionally requires the private Linux amd64 archive from offline control A. Keep it outside Git on the isolated stand. Set `REVIEW` to the absolute path of a separately reviewed fork checkout containing [compiler.sha256](ci/stand/compiler.sha256). The upstream tree lacks this manifest. Run the following from the directory holding the archive.
