@@ -6,7 +6,7 @@ Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and f
 
 For a known toolchain, restore the [original amd64 package](RECOVERY.md). Verify its hashes before use. Keep it separate from any experimental build. Do not rebuild or republish the released package.
 
-The two scheduled reproducibility experiments start from clean copies of the upstream snapshot. They do not take a prebuilt compiler as a bootstrap argument. The following commands describe the upstream source path inside each authorized run. They are not part of routine CI.
+Both authorized reproducibility experiments have finished. Each started from a clean copy of the upstream snapshot without a prebuilt compiler. See the [results and stand procedure](ci/stand/README.md). The commands below document the source path used during those runs. Do not repeat the bootstrap to run CI or to recover a missing artifact.
 
 ## Prepare inputs
 

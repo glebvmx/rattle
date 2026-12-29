@@ -23,6 +23,14 @@ jobs:
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: go run ci/baseline.go integrity
+      - name: Check the fork compiler manifest and offline CI driver
+        env:
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        run: |
+          go test -count=1 -v ci/stand/*.go
+          sha256sum ci/stand/compiler.sha256 ci/stand/main.go
+          cat ci/stand/compiler.sha256
 
   regression:
     name: Regression (${{ matrix.suite }})
@@ -38,5 +46,5 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Restore original sources and test with the released compiler
+      - name: Test compatibility with the pinned historical package
         run: go run ci/baseline.go ${{ matrix.suite }}

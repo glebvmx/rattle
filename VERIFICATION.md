@@ -41,6 +41,8 @@ The native CLI sample used the upstream fixture gate's nat, char and string exte
 
 ## CI scope
 
+The [stand procedure](ci/stand/README.md) covers the fork's pinned compiler. GitHub Actions checks its manifest and Go driver on every baseline run. The heavy tests run separately on an isolated stand. Check the compiler digest and the logs of each suite before attributing any result to the fork compiler.
+
 The [workflow](.github/workflows/baseline.yml) checks ancestry and rejects edits to the original implementation, proofs, bootstrap, skills and license files. Topic pushes also run three isolated suites using [pinned inputs](ci/baseline.go). Each restores the original source bundle and verifies both the package and the executable. Pull requests and protected branch pushes repeat the source check. Consult the topic run for regression results.
 
 - Upstream runs the cat family with std, baseline and optimized variants.
