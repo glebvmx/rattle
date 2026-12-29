@@ -34,7 +34,7 @@ For a separate source build, start in a fresh, disposable checkout with the [aud
 
 An external user can inspect these sources and attempt the networked procedure without project credentials. An independent end-to-end build from public inputs has not been demonstrated.
 
-- **Offline inputs.** Reproducing the recorded environment requires OS packages, Rust components, vendored crates, registry and Bazel data, and the [pinned consumer inputs](VERIFICATION.md#compatibility). The private archive contains these inputs. The ACL check also needs the separately retained generated module lock. The [recorded digests](#offline-preparation-results) cannot reconstruct missing files.
+- **Offline inputs.** Reproducing the recorded environment requires OS packages, Rust components, vendored crates, registry and Bazel data, and the [pinned consumer inputs](VERIFICATION.md#compatibility). See the [versioned inventory](docs/inputs/) for archive coverage and the public source of the separately retained ACL lock. The [recorded digests](#offline-preparation-results) cannot reconstruct missing files.
 - **Evidence.** A new run generates its own logs. Auditing the original maintainer attestations requires the original private logs and artifacts listed in the [stand procedure](ci/stand/README.md#attesting-the-frozen-inputs). A successful source build alone cannot reproduce those attestations.
 
 For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences.
@@ -42,7 +42,7 @@ For a new build, record the host, paths, environment, versions, resolved input h
 - **Testing a new compiler.** Record the new executable hashes. Run [proof checks](VERIFICATION.md#required-checks) in isolation. For separate consumer experiments, verify that the installed and Bazel-selected compiler bytes match the new compiler under test. Attribute results only to that build and its actual inputs. If the toolchain cannot be identified, leave the result unverified.
 - **Checking the baseline.** The recorded compatibility procedure requires the original control A bytes and pinned consumer inputs. Never substitute a new build, change a pin or reuse an attestation for a different compiler. Without the original inputs, report the baseline check as unavailable.
 
-The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
+The [public resolution record](docs/inputs/PUBLIC.md) covers credential-free fetches and offline dependency resolution without compiling a release. The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
 
 ## Maintainer recovery
 
@@ -72,7 +72,7 @@ The two offline experiments used separate workspaces on one host. The final Ratt
 
 ## Offline preparation results
 
-The internal input archive contains 170 Debian packages, six Rust components, 21 crates with vendored sources, Bazel with its external repository cache and the pinned consumer inputs. Its SHA-256 is `cd6af40ba8763724de548f7827ae896cb4ffd9d06abe7352412994da299ca46a`. After extraction, all 12,318 entries in its manifest verified. Preserve the generated ACL module lock separately (SHA-256 `d27c0baad0207070a6e24a86d7eca7ea514d02cc7938c37bd2981ca037b10665`). Cold resolution without that file attempted to fetch registry metadata.
+The internal input archive contains 170 Debian packages, six Rust components, 21 crates with vendored sources, Bazel with its external repository cache and two historical consumer snapshots. Those snapshots predate control A. Obtain the [current LZ4 and ACL commits](VERIFICATION.md#compatibility) separately for A. The input archive SHA-256 is `cd6af40ba8763724de548f7827ae896cb4ffd9d06abe7352412994da299ca46a`. After extraction, all 12,318 entries in its manifest verified. Preserve the generated ACL module lock separately (SHA-256 `d27c0baad0207070a6e24a86d7eca7ea514d02cc7938c37bd2981ca037b10665`). Cold resolution without that file attempted to fetch registry metadata.
 
 The restore test used isolated Debian 13 user space, a fresh output root and no external network. Keep loopback up for the Bazel profiler. Cargo resolved the bootstrap and image metadata offline. Bazel resolved 12,147 targets under `//...` with downloads disabled. Resolution does not execute their tests. See [verification results](VERIFICATION.md#initial-measurements) for the executed subset. The archive does not include a bootable VM or establish a successful source bootstrap. Preserve third-party terms and check redistribution conditions before sharing the inputs.
 

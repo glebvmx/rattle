@@ -24,11 +24,11 @@ The following items are proposals. They do not authorize another bootstrap of th
 
 ### Cross-machine reproducible bootstrap
 
-**RATTLER-01.** For a future authorized candidate with changed build inputs, compare isolated cold builds on two independently provisioned Linux x86-64 machines. Preserve the identity of the toolchain, source, dependencies and environment on each host. Record paths, timestamps and parallelism. Compare stages 4 and 5 within each build and compare the final Rattle and AnTT bytes across hosts. Publish the comparison method and any unexplained differences. Keep the existing A/B record as a same-host measurement.
+**RATTLER-01.** For a future authorized candidate with changed build inputs, compare isolated cold builds on two independently provisioned Linux x86-64 machines. Preserve the identity of the toolchain, source, dependencies and environment on each host. Record paths, timestamps and parallelism. Compare stages 4 and 5 within each build and compare the final Rattle and AnTT bytes across hosts. Publish the comparison method and any unexplained differences. Keep the existing A/B record as a same-host measurement. Follow the [comparison procedure](docs/inputs/PUBLIC.md#future-cross-machine-comparison).
 
 ### Public independent verification
 
-**RATTLER-02.** Inventory the full dependency closure and redistribution terms. Publish a versioned manifest of primary sources and checksums, a cache preparation recipe, and instructions for obtaining inputs that cannot be redistributed. Include the consumer lockfiles and explain how to verify the pins independently.
+**RATTLER-02.** The [inventory](docs/inputs/) and [public resolution record](docs/inputs/PUBLIC.md) identify source pins, the consumer lock, licensing evidence and the cache preparation steps. Complete the review of redistribution conditions and reconstruct the OS from signed indexes.
 
 Have an external reviewer start from a clean public checkout with no project credentials. Record which source, offline, dual-kernel, negative and consumer checks can be repeated, which inputs remain unavailable and how results differ. Publish a sanitized record. Keep maintainer attestations and private executables out of this path. See [current limits](BUILD.md#building-outside-the-project).
 
