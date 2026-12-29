@@ -33,7 +33,6 @@ func trusted(path string) bool {
 
 var (
 	commit      = regexp.MustCompile("^[0-9a-f]{40}$")
-	comments    = regexp.MustCompile(`(?s)<!--.*?(-->|$)`)
 	heading     = regexp.MustCompile(`^#{1,6}([ \t]|$)`)
 	tcb         = regexp.MustCompile(`(?i)\b(tcb|trusted (computing )?base)\b`)
 	placeholder = regexp.MustCompile(`(?i)\b(todo|tbd|fixme)\b`)
@@ -44,8 +43,17 @@ var (
 func explained(body string) bool {
 	var text strings.Builder
 	var fence string
-	found := false
-	for _, raw := range strings.Split(comments.ReplaceAllString(body, " "), "\n") {
+	found, comment := false, false
+	for _, raw := range strings.Split(body, "\n") {
+		if comment {
+			if _, after, closed := strings.Cut(raw, "-->"); closed {
+				if strings.Contains(after, "<!--") {
+					return false
+				}
+				comment = false
+			}
+			continue
+		}
 		// Four columns of indentation cannot close a Markdown fence.
 		left := strings.TrimLeft(raw, " ")
 		if len(raw)-len(left) > 3 || strings.HasPrefix(left, "\t") {
@@ -58,11 +66,27 @@ func explained(body string) bool {
 			}
 			continue
 		}
-		if strings.HasPrefix(line, ">") {
+		// Only outside a fence can an HTML comment affect prose. Discard
+		// whole comment lines without joining either side into new syntax.
+		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
+			info := strings.TrimLeft(line, line[:1])
+			if line[0] == '`' && strings.Contains(info, "`") {
+				return false
+			}
+			fence = line[:len(line)-len(info)]
 			continue
 		}
-		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {
-			fence = line[:len(line)-len(strings.TrimLeft(line, line[:1]))]
+		if _, tail, ok := strings.Cut(line, "<!--"); ok {
+			if _, after, closed := strings.Cut(tail, "-->"); closed {
+				if strings.Contains(after, "<!--") {
+					return false
+				}
+			} else {
+				comment = true
+			}
+			continue
+		}
+		if strings.HasPrefix(line, ">") {
 			continue
 		}
 		if heading.MatchString(line) {

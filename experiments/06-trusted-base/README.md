@@ -16,7 +16,8 @@ The independent kernel checks remain mandatory.
 
 Use that exact heading and at least six words of prose including “TCB”,
 “trusted base” or “trusted computing base”. The first such section ends
-at the next hash heading. HTML comments, fenced code, indented code and
+at the next hash heading. Use plain paragraphs. Lines containing HTML
+comments, fenced code, indented code and
 quoted lines do not supply an explanation. Remove TODO, TBD and FIXME.
 These are simple text checks. The independent reviewer judges the argument.
 
