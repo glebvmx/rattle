@@ -12,7 +12,7 @@ The two authorized [offline controls](ci/stand/README.md#offline-controls) are c
 
 Compare the compiler, AnTT, assurance boundaries and CI of related projects. Review candidate improvements one at a time with pinned origins, licenses, compatibility tests and independent review. No third-party change enters the preserved snapshot.
 
-See the [ecosystem comparison and backlog](docs/ECOSYSTEM.md). Keep a separate pull request per candidate. Each proposal needs provenance, compatibility evidence, a description of changed trust assumptions and independent review.
+See the [ecosystem comparison and backlog](docs/ECOSYSTEM.md). See the [adoption order, registry proposal and proof coverage](docs/ADOPTION.md). Keep a separate pull request per candidate. Each proposal needs provenance, compatibility evidence, a description of changed trust assumptions and independent review.
 
 ## Development process
 
