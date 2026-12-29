@@ -2,7 +2,35 @@
 
 Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and full proof recheck, plan for at least 48 GiB RAM and 150 GiB free disk. These are planning figures. Record actual resource use on the test host.
 
-## Select the path
+## Public checks
+
+A full public checkout includes the upstream history, the bootstrap scripts and input pins. It does not contain the retained compiler or the private dependency archive. For an audit, obtain a reviewed full commit ID through an independent channel. A checksum read from the same untrusted checkout is insufficient to authenticate that checkout.
+
+From the repository root at the chosen revision, set `REV` to that full commit ID. Use a clean Linux environment with Git, GNU coreutils, Bash, awk, diff and a local Go toolchain compatible with [experiments/go.mod](experiments/go.mod). Run these checks without credentials.
+
+```sh
+set -eu
+test "$(git rev-parse HEAD)" = "${REV:?set REV to the reviewed fork commit}"
+git diff --exit-code HEAD --
+export GOPROXY=off GOTOOLCHAIN=local
+EXPECTED_SHA="$REV" go run ci/baseline.go integrity
+go test -count=1 ci/*.go
+go vet ci/*.go
+go test -count=1 ci/stand/*.go
+(cd experiments && go test -count=1 ./... && go vet ./...)
+```
+
+The integrity check compares the frozen paths against the original commit, checks ancestry and verifies the input manifest. The Go tests exercise CI and experiment logic. They do not build the compiler or discharge proofs. The [public recovery bundle](RECOVERY.md) restores the original upstream tree alone. The fork's CI files and CLI symlinks require the fork checkout.
+
+## Building outside the project
+
+For a separate source build, start in a fresh, disposable checkout with the [audited inputs](#audited-inputs). Follow the [upstream procedure](rattle/README.md#building-from-source) from `rattle/`. It uses rustup with the toolchain selected in `antt/`, adds the musl target, builds AnTT with Cargo and bootstraps Rattle. The script replaces previous build outputs. Never run it in a workspace that holds reference artifacts. A cold setup needs network access to obtain the toolchain and dependencies unless they have already been provisioned.
+
+An external user can inspect these sources and attempt the networked procedure without project credentials. An independent end-to-end build from public inputs has not been demonstrated. The private archive includes OS packages, Rust components, vendored crates, registry and Bazel data, and consumer inputs. Its digest alone cannot reconstruct it. The generated ACL lock and private test logs are also required for exact replay of the recorded checks. A successful source build alone cannot reproduce the maintainer attestations.
+
+For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences. Run [the proof and compatibility checks](VERIFICATION.md#required-checks) separately. Do not substitute new bytes for control A. The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
+
+## Maintainer recovery
 
 For baseline checks, [restore control A](RECOVERY.md#restore-control-a) in a private work directory. Verify the archive and both executables against the reviewed fork. If any input is missing or mismatched, stop and recover the original bytes. Keep B for comparison only.
 

@@ -1,7 +1,7 @@
 schema_version: 1
 namespace: rattle-fork
 source:
-  project: glebvmx/rattle
+  project: glebvmx/rattler
   path: docs/ctx/project.yaml
 milestones:
   - id: RATTLE-BASELINE
@@ -11,20 +11,26 @@ milestones:
       Preserve the public Anthropic release, recover it without upstream access,
       and measure the reproducibility and verification coverage of the original toolchain.
       Track work and acceptance in CTX. Keep development, pull requests, CI and releases on GitHub.
+  - id: RATTLER-NEXT
+    title: Independent verification and development
+    position: 2
+    goal: >-
+      Make the evidence independently reproducible and prepare a narrowly tested
+      compiler improvement without changing the preserved baseline.
 tasks:
   - id: RATTLE-FORK-01
     title: Confirm the GitHub source and review assignment
     description: >-
-      Bind glebvmx/rattle (1515572435) to the existing CTX project.
+      Bind glebvmx/rattler (1515572435) to the existing CTX project.
       Preserve its fork relationship to anthropics/rattle (1500835946).
     milestone: RATTLE-BASELINE
     priority: 0
     depends_on: []
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - The owner, repository ID, public visibility, parent and HTTPS origin match the expected fork.
-      - The active CTX plan has one milestone and all twelve tasks with matching dependencies and source revision.
-      - The checkout confirms peer review for github.com/glebvmx/rattle#1515572435 before any repository writes.
+      - The initial baseline milestone retains all twelve tasks with matching dependencies and source revision.
+      - The checkout confirms peer review for github.com/glebvmx/rattler#1515572435 before any repository writes.
   - id: RATTLE-FORK-02
     title: Inventory the upstream snapshot and licenses
     description: >-
@@ -33,7 +39,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: []
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Compare every upstream head, tag, commit and author. Record submodules, Git LFS pointers and external inputs.
       - Verify Rattle, AnTT, x86-model, libraries, bootstrap, examples, proofs and skills against the baseline tree.
@@ -46,7 +52,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-02, RATTLE-FORK-04]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Verify the protected tag target and immutable release. Record the tag object and peeled commit separately.
       - Verify bundle SHA-256 876f402403dff73887087d40722ac24d5296bfe41920ddf827f811916625515f and all external object hashes.
@@ -59,7 +65,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-01]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Forbid updates to upstream/main, moving or deleting the baseline tag and force pushes or deletion on protected branches.
       - Require reviewed pull requests and successful checks for main and develop before the first merge. Invalidate approval when the head changes.
@@ -73,7 +79,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-02]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Recover the original amd64 package without rebuilding. Verify SHA-256 172a04715f6b81da1eb25130a6d928dc976da7d3830767499f71b110fd500505.
       - Verify the extracted executable SHA-256 f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0.
@@ -86,7 +92,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-05, RATTLE-FORK-07]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Count every bootstrap start including interrupted runs against the two-run limit. Reconcile uncertain results before any further start.
       - Start without a supplied compiler. Require byte-identical O3 stages 4 and 5 within each run. Run the second bootstrap without network or cached build results.
@@ -99,7 +105,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-04, RATTLE-FORK-05]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Test the pinned compiler, AnTT, standard library, logic and examples. Run compiler:proved and compiler:verdicts separately.
       - Record exact head, job URLs and results, input hashes and provenance. Require successful checks on the merged result.
@@ -112,7 +118,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-07]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Record positive control results and reject invalid terms, false statements and broken postconditions for the expected verification reason.
       - Treat timeouts, missing inputs, skipped proofs and crashes as failures to verify.
@@ -125,7 +131,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-07]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Check strict and permissive LZ4, output window reuse, boundary cases, differential tests and existing proofs.
       - Verify ACL classification, policy preservation, counterexamples, equivalence and the expected UNKNOWN result on budget exhaustion.
@@ -138,7 +144,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 2
     depends_on: [RATTLE-FORK-06, RATTLE-FORK-09]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Record CPU, compiler, input hashes, warmup, elapsed time, peak memory and binary size.
       - Publish samples, medians and dispersion for LZ4 and ACL workloads with reproducible commands.
@@ -150,7 +156,7 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 2
     depends_on: []
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Compare compiler architecture, AnTT, soundness assumptions, trusted components, compatibility, maintenance, CI and licensing.
       - Record candidate changes in CTX with their origin, expected benefit, cost, risk and acceptance tests. Keep all third-party changes out of the baseline.
@@ -162,8 +168,58 @@ tasks:
     milestone: RATTLE-BASELINE
     priority: 2
     depends_on: [RATTLE-FORK-03, RATTLE-FORK-08, RATTLE-FORK-10, RATTLE-FORK-11]
-    repositories: ["github.com/glebvmx/rattle#1515572435"]
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
     acceptance:
       - Document provenance and independence, upstream warnings, licenses, recovery procedure and limitations without private infrastructure data.
       - Verify every pull request, target branch, resulting commit, required CI and independent review of the exact head.
       - Require evidence of offline recovery, bootstrap, proof checking, regressions and independent review. Leave incomplete items open in CTX.
+
+  - id: RATTLER-01
+    title: Cross-machine reproducible bootstrap
+    description: >-
+      Compare cold builds of a future authorized candidate on separate machines.
+      Do not rebuild the preserved version or replace the original control artifacts.
+    milestone: RATTLER-NEXT
+    priority: 1
+    depends_on: []
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
+    acceptance:
+      - Record both hosts, exact inputs, toolchains, paths and resource settings.
+      - Compare optimized stages within each run and Rattle and AnTT bytes across hosts.
+      - Publish the comparison procedure and document every unexplained difference.
+  - id: RATTLER-02
+    title: Public independent verification
+    description: >-
+      Prepare a public verification procedure and document any remaining private inputs.
+    milestone: RATTLER-NEXT
+    priority: 1
+    depends_on: []
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
+    acceptance:
+      - Publish a license-reviewed dependency manifest, checksums and cache preparation steps.
+      - Record the outcome of an external reproduction attempt without private credentials.
+      - Separate source, offline, dual-kernel, negative and consumer evidence and list unavailable inputs.
+  - id: RATTLER-03
+    title: First compiler fix with a minimal reproducer
+    description: >-
+      Select a confirmed defect and isolate a candidate fix outside the frozen paths.
+    milestone: RATTLER-NEXT
+    priority: 2
+    depends_on: []
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
+    acceptance:
+      - Supply a minimal Rattle reproducer, the failing baseline and the passing candidate.
+      - Check a nearby negative case, proof obligations, CLI, ABI and both pinned consumers.
+      - Require independent review and explicit approval before any change to protected sources.
+  - id: RATTLER-04
+    title: Automated link and documentation checks in CI
+    description: >-
+      Check links, anchors, images, the badge, current repository references and the original README.
+    milestone: RATTLER-NEXT
+    priority: 2
+    depends_on: []
+    repositories: ["github.com/glebvmx/rattler#1515572435"]
+    acceptance:
+      - Test broken anchors, missing assets, stale paths and legitimate historical references.
+      - Compare the embedded upstream README with the pinned Git blob.
+      - Report external service failures separately and preserve the existing required checks.
