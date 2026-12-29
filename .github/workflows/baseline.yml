@@ -31,6 +31,7 @@ jobs:
           go test -count=1 -v ci/*.go
           go vet ci/*.go
           go test -count=1 -v ci/stand/*.go
+          (cd experiments && go test -count=1 ./... && go vet ./...)
           sha256sum ci/stand/compiler.sha256 ci/stand/main.go
           cat ci/stand/compiler.sha256
 
