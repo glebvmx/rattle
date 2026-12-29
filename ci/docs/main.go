@@ -121,7 +121,11 @@ func parse(data string) document {
 	for _, raw := range strings.Split(data, "\n") {
 		start := next
 		next += len(raw) + 1
-		line := strings.TrimSpace(raw)
+		// A fourth space or a tab is part of the example, not a fence.
+		line := strings.TrimRight(raw, " \t\r")
+		for i := 0; i < 3; i++ {
+			line = strings.TrimPrefix(line, " ")
+		}
 		if fence != "" {
 			if strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == "" {
 				fence = ""
@@ -129,8 +133,11 @@ func parse(data string) document {
 			continue
 		}
 		if !hidden && (strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~")) {
-			fence = line[:len(line)-len(strings.TrimLeft(line, line[:1]))]
-			continue
+			rest := strings.TrimLeft(line, line[:1])
+			if line[0] == '~' || !strings.Contains(rest, "`") {
+				fence = line[:len(line)-len(rest)]
+				continue
+			}
 		}
 		line, onLine := visible(code.ReplaceAllStringFunc(line, func(s string) string {
 			return strings.ReplaceAll(html.EscapeString(s[1:len(s)-1]), "[", "&#91;")

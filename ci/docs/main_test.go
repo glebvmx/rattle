@@ -34,6 +34,17 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestFenceIndentation(t *testing.T) {
+	for _, marker := range []string{"```", "~~~~"} {
+		for _, indent := range []string{"    ", "\t", "  \t"} {
+			raw := marker + "text\n" + indent + marker + "\n[example](skip)\n   " + marker + "\n[Guide](missing.md)"
+			if got := parse(raw).links; !reflect.DeepEqual(got, []string{"missing.md"}) {
+				t.Fatalf("links for %q: %v", raw, got)
+			}
+		}
+	}
+}
+
 func TestFenceAndLinkedHeading(t *testing.T) {
 	doc := parse("~~~\n<!--\n~~~\n[broken](absent)\n~~~\n-->\n~~~\n## [Build](BUILD.md)")
 	if !reflect.DeepEqual(doc.links, []string{"absent", "BUILD.md"}) {
