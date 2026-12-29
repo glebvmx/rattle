@@ -47,7 +47,7 @@ test "$(git -C restored.git rev-parse HEAD)" = 166004370489d65e762516d295ad5dca4
 test "$(git -C restored.git rev-parse HEAD^{tree})" = ca46bc51166dc7cd2fbde4d34e66367c4638a6a5
 ```
 
-For a new snapshot, fetch all branch and tag refs into an empty bare repository. Compare its ref list in the format above with the sorted output of `git ls-remote --refs` for heads and tags before and after capture. If either comparison fails, discard the candidate snapshot. Use `git bundle create` with a new output filename and `HEAD --branches --tags`. Pin both new files and repeat the isolated restore before retiring any previous copy.
+For a new snapshot, fetch all branch and tag refs into an empty bare repository. Set its symbolic HEAD explicitly with `git symbolic-ref HEAD refs/heads/main` in that repository. Check `git rev-parse --verify HEAD` against the independently selected main commit before creating the bundle. Compare its ref list in the format above with the sorted output of `git ls-remote --refs` for heads and tags before and after capture. If either comparison fails, discard the candidate snapshot. Use `git bundle create` with a new output filename and `HEAD --branches --tags`. Pin both new files and repeat the isolated restore before retiring any previous copy.
 
 ## Restore control A
 
