@@ -34,7 +34,7 @@ Have an external reviewer start from a clean public checkout with no project cre
 
 ### First compiler fix
 
-**RATTLER-03.** Select a confirmed compiler defect. Start with the smallest Rattle program that demonstrates it. Record the expected and observed behavior, exact command, pinned revision and exit status. Submit a narrow candidate patch outside the frozen paths with a failing-before, passing-after regression and a nearby negative case. Compare proof obligations, diagnostics, CLI and ABI compatibility and both pinned consumers. Require independent review and a separately approved development path before adopting the fix.
+**RATTLER-03.** The [missing plus diagnostic](experiments/11-compiler-fix/) has a minimal reproducer, a one-line candidate outside the frozen paths and an isolated failing-before, passing-after test. The running compiler still has the original diagnostic. Compare proof obligations, diagnostics, CLI and ABI compatibility and both pinned consumers. Require independent review and a separately approved development path before adopting the fix.
 
 ### Automated documentation checks
 
