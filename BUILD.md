@@ -4,7 +4,7 @@ Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and f
 
 ## Select the path
 
-For a known toolchain, restore the [original amd64 package](RECOVERY.md). Verify its hashes before use. Keep it separate from any experimental build. Do not rebuild or republish the released package.
+For baseline checks, [restore control A](RECOVERY.md#restore-control-a) in a private work directory. Verify the archive and both executables against the reviewed fork. If any input is missing or mismatched, stop and recover the original bytes. Keep B for comparison only.
 
 Both authorized reproducibility experiments have finished. Each started from a clean copy of the upstream snapshot without a prebuilt compiler. See the [results and stand procedure](ci/stand/README.md). The commands below document the source path used during those runs. Do not repeat the bootstrap to run CI or to recover a missing artifact.
 
@@ -26,7 +26,7 @@ sha256sum build/stage4/rattle build/stage5/rattle build/rattle
 
 The script builds AnTT, generates sources and creates the first compiler using the reference frontend. It then builds the full compiler and an optimized intermediate compiler. It compares the final two O3 directories recursively. Preserve the exit status and the full comparison result.
 
-For the second experiment, disconnect the environment from the network before starting, use only verified inputs and start with empty result caches. Both starts count toward the limit of two, including interrupted runs. Never automatically retry. Compare the two output hashes and the original executable separately. Investigate differences in build IDs, embedded paths, flags, native tools and linked components without changing the original files.
+The two offline experiments used separate workspaces on one host. The final Rattle and AnTT executables matched across runs. The Rattle executable differed from the historical package. The results establish repeatability on this host alone.
 
 ## Offline preparation results
 
@@ -40,4 +40,4 @@ The restore test used isolated Debian 13 user space, a fresh output root and no 
 
 Bazel directly requests rules_cc 0.2.18, rules_rust 0.74.0, bazel_skylib 1.9.0, platforms 1.1.0 and rules_shell 0.8.0. Verify the [Linux x86-64 binary](https://releases.bazel.build/9.3.1/release/bazel-9.3.1-linux-x86_64.sha256) against SHA-256 `7f775b54bbec487efaf0f49ccda1d2ed02cd34f582edfdd6aeeec76e39ef585c`. Bazel and Cargo resolve different dependencies. An archive of crates alone cannot provision the full test environment.
 
-A historical bootstrap log recorded equal final stages and the executable SHA-256 from [Recovery](RECOVERY.md). The stage directories are no longer available for a fresh comparison. Two later starts in that log end at stage 1 without a result. These observations do not establish clean-room reproducibility.
+A historical bootstrap log for the old package recorded equal final stages. Its stage directories are no longer available for comparison. Two later starts in that log end at stage 1 without a result. These observations predate controls A and B.

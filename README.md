@@ -9,7 +9,7 @@ This repository maintains the [fork compiler and its CI](ci/stand/README.md). Th
 | Need | Start here |
 |---|---|
 | Check provenance and attribution | [Upstream](UPSTREAM.md) |
-| Restore the original code and compiler | [Recovery](RECOVERY.md) |
+| Restore the upstream source or verify a private copy of control A | [Recovery](RECOVERY.md) |
 | Understand the source build | [Build](BUILD.md) |
 | Interpret proof checks | [Verification](VERIFICATION.md) |
 | Report a potential security issue | [Security](SECURITY.md) |

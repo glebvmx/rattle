@@ -1,6 +1,6 @@
 # Fork compiler CI
 
-The source of record for fork compiler work is [glebvmx/rattle](https://github.com/glebvmx/rattle). The first baseline uses the unchanged [source](https://github.com/glebvmx/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and the executables identified by [compiler.sha256](compiler.sha256). Recover the control A bytes by digest from the private archive. Stop if an input is missing or mismatched. No job may bootstrap a replacement.
+The source of record for fork compiler work is [glebvmx/rattle](https://github.com/glebvmx/rattle). The first baseline uses the unchanged [source](https://github.com/glebvmx/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and the executables identified by [compiler.sha256](compiler.sha256). [Recover control A](../../RECOVERY.md#restore-control-a) by digest from the private archive. Stop if an input is missing or mismatched. No job may bootstrap a replacement.
 
 ## Offline controls
 
