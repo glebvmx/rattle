@@ -46,14 +46,19 @@ func explained(body string) bool {
 	var fence string
 	found := false
 	for _, raw := range strings.Split(comments.ReplaceAllString(body, " "), "\n") {
-		line := strings.TrimSpace(raw)
+		// Four columns of indentation cannot close a Markdown fence.
+		left := strings.TrimLeft(raw, " ")
+		if len(raw)-len(left) > 3 || strings.HasPrefix(left, "\t") {
+			continue
+		}
+		line := strings.TrimRight(left, " \t\r")
 		if fence != "" {
 			if strings.HasPrefix(line, fence) && strings.Trim(line, fence[:1]) == "" {
 				fence = ""
 			}
 			continue
 		}
-		if strings.HasPrefix(raw, "    ") || strings.HasPrefix(raw, "\t") || strings.HasPrefix(line, ">") {
+		if strings.HasPrefix(line, ">") {
 			continue
 		}
 		if strings.HasPrefix(line, "```") || strings.HasPrefix(line, "~~~") {

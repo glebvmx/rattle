@@ -33,6 +33,7 @@ func TestPaths(t *testing.T) {
 
 func TestProse(t *testing.T) {
 	for _, body := range []string{
+		"~~~go\ncode\n   ~~~  \n" + reason,
 		reason, "## Details\r\nAn experiment.\r\n## Soundness\r\n" +
 			"<!-- guidance -->\r\nThis change keeps the trusted computing base intact.\r\n## Tests",
 	} {
@@ -50,6 +51,10 @@ func TestProse(t *testing.T) {
 		"## Soundness\n    Explain how the changes affect the TCB.",
 		"<!-- " + reason + " -->", "```md\n" + reason + "\n```",
 		"## Soundness\n~~~\nExplain how the changes affect the TCB.\n~~~",
+		"~~~go\n    ~~~\n" + reason + "\n~~~",
+		"```go\n  \t```\n" + reason + "\n```",
+		"## Soundness\n~~~\n    ~~~\nThis change preserves the existing TCB.\n~~~",
+		"## Soundness\n  \tThis change preserves the existing TCB.",
 	} {
 		if explained(body) {
 			t.Errorf("accepted %q", body)
