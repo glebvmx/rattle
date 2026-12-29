@@ -1,6 +1,10 @@
 # Rattler Lang
 
-<img align="right" src="docs/brand/rattler.png" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square at the tip of its tail" width="158">
+<p align="center">
+  <img src="docs/brand/rattler.png" width="132" height="132" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square on its tail">
+  <br>
+  <a href="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain"><img src="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&amp;event=push" alt="Baseline CI on main"></a>
+</p>
 
 An independently maintained fork of the Rattle programming language.
 
@@ -8,42 +12,79 @@ Rattler continues the development of Rattle with a focus on compiler correctness
 
 Based on Rattle by Anthropic.
 
-[Original research release](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) · [Fork history](UPSTREAM.md) · [Verification](VERIFICATION.md)
+[Quick Start](#quick-start) · [Project Status](#project-status) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
-**Research use only.** Rattle and AnTT have known limitations. Keep untrusted inputs away from the compiler, build scripts and proof caches. No production suitability or end-to-end proof for the distributed executable is claimed.
+**Research use only.** Run the compiler, build scripts and proof tools in isolation on trusted inputs. There is no end-to-end correctness or production safety guarantee. See [Security](SECURITY.md).
 
-This repository maintains the [fork compiler and its CI](ci/stand/README.md). The [Linux amd64 manifest](ci/stand/compiler.sha256) identifies the two executables from offline control A. CI checks pinned source snapshots and requires operator attestations for [upstream, LZ4 and ACL](VERIFICATION.md#ci-scope) on each commit. No control binary is distributed.
+## Quick Start
 
-## Command line
+Use a full Git clone on Linux x86-64. To check the captured build inputs, run these commands from a trusted checkout with Git and GNU coreutils.
 
-The primary command is `rattle`. Its alias `rattler` invokes the same compiler with the same arguments. Help text uses the original command name.
+```sh
+repo=glebvmx/rattler.git
+git clone \
+  "https://github.com/$repo"
+cd rattler
+sha256sum --strict -c \
+  ci/build-inputs.sha256
+```
 
-On Linux, follow the [build guide](BUILD.md) or [restore an existing control](RECOVERY.md#restore-control-a). Once the executable is in `rattle/build/rattle`, run either command from the repository root.
+This checks eight files against the manifest in the checkout. For an independent check, select a trusted revision first and follow the [public verification steps](BUILD.md#public-checks). The repository does not ship a compiler binary.
+
+To build a compiler from source, read the [requirements and limitations](BUILD.md#building-outside-the-project) and the [upstream bootstrap instructions](rattle/README.md#building-from-source). Once `rattle/build/rattle` exists, try either command from the repository root.
 
 ```sh
 ./bin/rattle --help
 ./bin/rattler --help
 ```
 
-Both entries are relative symbolic links. Keep the links together with the checkout and preserve symlinks when copying it.
+`rattle` is the primary command. `rattler` is a relative symlink to the same executable. Keep symlinks intact when copying the checkout.
 
-## Project guide
+## Project Status
 
-| Need | Start here |
-|---|---|
-| Check provenance and attribution | [Upstream](UPSTREAM.md) |
-| Restore the upstream source or verify a private copy of control A | [Recovery](RECOVERY.md) |
-| Understand the source build | [Build](BUILD.md) |
-| Interpret proof checks | [Verification](VERIFICATION.md) |
-| Report a potential security issue | [Security](SECURITY.md) |
-| Explore the ten verification experiments | [Experiments](experiments/) |
-| Follow the baseline work | [Roadmap](ROADMAP.md) |
+**From Anthropic.** The [preserved snapshot](UPSTREAM.md) includes the Rattle compiler, standard library, AnTT proof assistant, x86 model, examples and bootstrap. The compiler and proof sources still match that snapshot.
+
+**From Rattler.** This fork adds [source recovery](RECOVERY.md), CI checks on exact commits, a CLI alias and [verification experiments](experiments/). The candidate patches are isolated from the compiler and standard library. No compiler fix from another fork has been applied to the baseline.
+
+### Bootstrap A/B
+
+Two cold offline runs used separate workspaces on the same Linux x86-64 host. Each compared its last two optimized stages. The resulting Rattle and AnTT executables matched across the two runs.
+
+| Run | Elapsed | Rattle bytes |
+| --- | ---: | ---: |
+| A | 2:31:49.54 | 111,865,824 |
+| B | 2:35:07.53 | 111,865,824 |
+
+A is the retained reference. B is for comparison only. Cross-machine reproducibility remains unverified. See the [run record](ci/stand/README.md#offline-controls), [executable hashes](ci/stand/compiler.sha256) and [build inputs](BUILD.md#audited-inputs).
+
+### Verification
+
+The badge shows GitHub Actions on `main`. Actions checks the source, restores the upstream bundle and requires maintainer attestations for the exact commit. The heavier tests run separately. A green badge alone cannot establish the correctness of the compiler.
+
+The [reference run](ci/stand/README.md#attesting-the-frozen-inputs) recorded 4,092 standard tests and 307 proof and verdict tests, including three cached results. The dual-kernel check covers the verified CLI claim. See the [proof log hashes](ci/stand/upstream.sha256), [coverage analysis](experiments/05-proof-coverage/), [trusted base](antt/README.md#trusted-base) and [limits of verification](VERIFICATION.md).
+
+## Ecosystem
+
+- [rattle-rnd](https://github.com/glebvmx/rattle-rnd) exercises LZ4 decoding, including strict inputs and existing AnTT proofs. [Evidence hashes](ci/stand/lz4.sha256)
+- [rattle-acl-engine](https://github.com/glebvmx/rattle-acl-engine) exercises the ACL classifier and wire format. [Evidence hashes](ci/stand/acl.sha256)
+- [Rattle on Legs](https://rattle.onle.gs/m/rattle_lz4_block/) lists the LZ4 module `rattle_lz4_block`. Check the [catalogue and release versions](docs/ECOSYSTEM.md#package-discovery) before selecting a dependency.
+
+[Compatibility checks](VERIFICATION.md#compatibility) use pinned revisions. Later changes in either project require separate evaluation.
+
+## Roadmap
+
+The [backlog](ROADMAP.md#backlog) covers independent reproduction across machines, public verification, a first compiler fix with a reproducer, and automated documentation checks.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request against `develop`. Include a regression case and describe any effect on proofs, assumptions and compatibility. Retain the [license](LICENSE) and [notices](NOTICE).
 
 ## Original release notes
 
-The following text comes from Anthropic's original README. Its statements about maintenance, contributions, performance and verification refer to the upstream release.
+The original README below describes Anthropic’s [research release](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). Its maintenance policy, performance targets and verification claims refer to that release.
 
----
+<details>
+<summary>Original README by Anthropic</summary>
 
 # Rattle
 
@@ -156,3 +197,5 @@ See [Rattle's related work](rattle/RELATED_WORK.md), [AnTT's sources](antt/docs/
 Copyright 2026 Anthropic PBC
 
 The code is under the [Apache License 2.0](LICENSE), except where a folder's `NOTICE` or license file says otherwise. [`NOTICE`](NOTICE) lists the notices for the work of others.
+
+</details>

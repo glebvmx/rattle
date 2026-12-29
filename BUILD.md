@@ -2,7 +2,44 @@
 
 Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and full proof recheck, plan for at least 48 GiB RAM and 150 GiB free disk. These are planning figures. Record actual resource use on the test host.
 
-## Select the path
+## Public checks
+
+A full public checkout includes the upstream history, the bootstrap scripts and input pins. It does not contain the retained compiler or the private dependency archive. For an audit, obtain a reviewed full commit ID through an independent channel. A checksum read from the same untrusted checkout is insufficient to authenticate that checkout.
+
+Use a fresh, isolated full clone on Linux. Check out the reviewed commit and set `REV` to its full ID. Run the commands from the root of the clone without credentials. Use Git, GNU coreutils, Bash 4.4 or newer, awk, diff, find, grep, sed and a local Go toolchain compatible with [experiments/go.mod](experiments/go.mod). The clean-tree check includes ignored files because the Go commands use shell wildcards.
+
+```sh
+set -eu
+test "$(git rev-parse HEAD)" = "${REV:?set REV to the reviewed fork commit}"
+state=$(git status --porcelain=v1 --untracked-files=all --ignored)
+test -z "$state"
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=
+EXPECTED_SHA="$REV" go run ci/baseline.go integrity
+go test -count=1 ci/*.go
+go vet ci/*.go
+go test -count=1 ci/stand/*.go
+(cd experiments && go test -count=1 ./... && go vet ./...)
+```
+
+The integrity check compares the frozen paths against the original commit, checks ancestry and verifies the input manifest. The Go tests exercise CI and experiment logic. They do not build the compiler or discharge proofs. The [public recovery bundle](RECOVERY.md) restores the original upstream tree alone. The fork's CI files and CLI symlinks require the fork checkout.
+
+## Building outside the project
+
+For a separate source build, start in a fresh, disposable checkout with the [audited inputs](#audited-inputs). Follow the [upstream procedure](rattle/README.md#building-from-source) from `rattle/`. It uses rustup with the toolchain selected in `antt/`, adds the musl target, builds AnTT with Cargo and bootstraps Rattle. The script replaces previous build outputs. Never run it in a workspace that holds reference artifacts. A cold setup needs network access to obtain the toolchain and dependencies unless they have already been provisioned.
+
+An external user can inspect these sources and attempt the networked procedure without project credentials. An independent end-to-end build from public inputs has not been demonstrated.
+
+- **Offline inputs.** Reproducing the recorded environment requires OS packages, Rust components, vendored crates, registry and Bazel data, and the [pinned consumer inputs](VERIFICATION.md#compatibility). The private archive contains these inputs. The ACL check also needs the separately retained generated module lock. The [recorded digests](#offline-preparation-results) cannot reconstruct missing files.
+- **Evidence.** A new run generates its own logs. Auditing the original maintainer attestations requires the original private logs and artifacts listed in the [stand procedure](ci/stand/README.md#attesting-the-frozen-inputs). A successful source build alone cannot reproduce those attestations.
+
+For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences.
+
+- **Testing a new compiler.** Record the new executable hashes. Run [proof checks](VERIFICATION.md#required-checks) in isolation. For separate consumer experiments, verify that the installed and Bazel-selected compiler bytes match the new compiler under test. Attribute results only to that build and its actual inputs. If the toolchain cannot be identified, leave the result unverified.
+- **Checking the baseline.** The recorded compatibility procedure requires the original control A bytes and pinned consumer inputs. Never substitute a new build, change a pin or reuse an attestation for a different compiler. Without the original inputs, report the baseline check as unavailable.
+
+The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
+
+## Maintainer recovery
 
 For baseline checks, [restore control A](RECOVERY.md#restore-control-a) in a private work directory. Verify the archive and both executables against the reviewed fork. If any input is missing or mismatched, stop and recover the original bytes. Keep B for comparison only.
 
