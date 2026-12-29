@@ -17,10 +17,10 @@ For negative tests, pair a known valid example with a false statement, broken po
 
 ## Compatibility
 
-- [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/d42e896630e33e1801a043cf2a2ee8f8ef0e593e) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
-- [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c68d82d55426a178ed811b88ac725fb0710b5180) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
+- [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/cf87893c62ecd02e38afd547baee3639db9272f0) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
+- [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
 
-Keep consumer checkouts disposable. Record each check with its source commit, compiler hash, test environment, logs and result. Compare the installed file and the Bazel output of the original [bootstrapped rule](rattle/BUILD.bazel) with the [released executable digest](RECOVERY.md).
+Keep consumer checkouts disposable. Record each check with its source commit, compiler hash, test environment, logs and result. Compare the installed file and the Bazel output of the original [bootstrapped rule](rattle/BUILD.bazel) with the [control A digest](ci/stand/compiler.sha256).
 
 ## Initial measurements
 
@@ -33,22 +33,22 @@ The [first hosted run](https://github.com/glebvmx/rattle/actions/runs/5238397575
 | [LZ4](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031591164) | 10 min 17 s | Strict and permissive decoding, proof hashes, migration and regression |
 | [ACL](https://github.com/glebvmx/rattle/actions/runs/52383975754/job/162031591181) | 20 min 20 s | Default verifier with positive and negative proof cases |
 
-The [recovery record](https://github.com/glebvmx/rattle/pull/1#issuecomment-8164433080) covers the published assets and independent compiler selection checks. The first hosted run verified the packaged and installed files. A separate offline check verified both consumers' Bazel outputs with SHA-256 and cmp. Subsequent topic runs check all three Bazel outputs directly.
+The [recovery record](https://github.com/glebvmx/rattle/pull/1#issuecomment-8164433080) covers the published assets and independent compiler selection checks. The first hosted run verified the packaged and installed files. A separate offline check verified both consumers' Bazel outputs with SHA-256 and cmp. Those runs concern the historical compiler only.
 
 In a disconnected Debian 13 user space, the upstream stack runner passed in 161.45 s including 72 Bazel actions and checks of core and std. An existing AnTT executable checked 2,178 declarations in 85 standard library modules with its cache disabled. Its locally measured SHA-256 was `b5675ff69747af4849c0019902cff3796a9473df0e23e723cbe721ff355d7aae`. Its provenance was not independently attested.
 
-The native CLI sample used the upstream fixture gate's nat, char and string extensions. There were 49 successful cases, 40 expected diagnostic rejections, two undetermined implicit cases and two expected resource limits. The last two categories are separate from proof rejections. Full upstream coverage, independent VM reproducibility and the dual-kernel backend recheck remain open.
+The native CLI sample used the upstream fixture gate's nat, char and string extensions. There were 49 successful cases, 40 expected diagnostic rejections, two undetermined implicit cases and two expected resource limits. The last two categories are separate from proof rejections. See the [control A evidence](ci/stand/README.md#attesting-the-frozen-inputs) for later tests and the scoped backend recheck. Independent VM reproducibility remains open.
 
 ## CI scope
 
 The [stand procedure](ci/stand/README.md) covers the fork's pinned compiler. GitHub Actions checks its manifest and Go driver on every baseline run. The heavy tests run separately on an isolated stand. Check the compiler digest and the logs of each suite before attributing any result to the fork compiler.
 
-The [workflow](.github/workflows/baseline.yml) checks ancestry and rejects edits to the original implementation, proofs, bootstrap, skills and license files. Topic pushes also run three isolated suites using [pinned inputs](ci/baseline.go). Each restores the original source bundle and verifies both the package and the executable. Pull requests and protected branch pushes repeat the source check. Consult the topic run for regression results.
+The [workflow](.github/workflows/baseline.yml) checks ancestry and rejects edits to the original implementation, proofs, bootstrap, skills and license files. Every push and pull request requires all three regression checks on the exact SHA. The final Baseline integrity job fails if any required result is missing. The [operator procedure](ci/stand/README.md#attesting-the-frozen-inputs) describes the evidence and trust boundaries.
 
-- Upstream runs the cat family with std, baseline and optimized variants.
-- LZ4 uses the consumer's input checks, liblz4 comparison, proof digests, migration proofs and decode test.
-- ACL exercises the consumer's standard verifier including theorem artifacts, verdict comparison, empty axiom reports, two false contracts, a borrow violation and false AnTT statements for IPv6 and IPv4. The privileged network namespace suite is outside this job.
+- Upstream restores the pinned Git bundle and requires control A evidence for the full standard suite, proof and verdict targets and the scoped backend recheck.
+- LZ4 checks the consumer revision, source inventory, A pin and proof manifest. Require the stand results for strict and permissive decoding, liblz4 comparison, all three proof digests, both migration proofs and the native tests.
+- ACL requires the unmodified consumer verifier, classifier and wire verdicts, theorem artifacts, no nonempty axiom lists, external library clients, false postcondition and suffix index rejections, borrow violation, IPv6 and IPv4 negative proofs, and the default Go checks including equivalence, counterexamples and budget exhaustion. The [stand record](ci/stand/acl.sha256) also covers separate `--go` and `--netns` runs. Both passed all 257 required results, including 97 top-level Go tests. The [consumer's hosted CI](https://github.com/glebvmx/rattle-acl-engine/actions/runs/52583611748) is a separate check.
 
-Treat inconclusive reports, skipped required tests, new axioms and disabled proof checks as blockers. Never use a weakened proof configuration to obtain a passing result. The hosted image and network dependencies can change. These jobs do not establish offline reproducibility, full upstream coverage or a dual-kernel backend recheck.
+Treat inconclusive reports, skipped required tests, new axioms and disabled proof checks as blockers. Never replace a missing consumer result with a historical result from another compiler.
 
 For performance comparisons, record the input hash, CPU model, concurrency, elapsed time and peak memory. Separate cold dependency resolution, compiler execution, proof checks and warm-cache results. Use the same fixture and compiler digest across runs.

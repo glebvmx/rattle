@@ -1,6 +1,6 @@
 # Fork compiler CI
 
-The source of record for fork compiler work is [glebvmx/rattle](https://github.com/glebvmx/rattle). The first baseline uses the unchanged [source](https://github.com/glebvmx/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and the executables identified by [compiler.sha256](compiler.sha256). Recover the control A bytes by digest from the private archive. Stop if an input is missing or mismatched. No job may bootstrap a replacement.
+The source of record for fork compiler work is [glebvmx/rattle](https://github.com/glebvmx/rattle). The first baseline uses the unchanged [source](https://github.com/glebvmx/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) and the executables identified by [compiler.sha256](compiler.sha256). [Recover control A](../../RECOVERY.md#restore-control-a) by digest from the private archive. Stop if an input is missing or mismatched. No job may bootstrap a replacement.
 
 ## Offline controls
 
@@ -15,8 +15,63 @@ The AnTT and first-stage executables matched across runs. Recursive comparisons 
 
 ## Two execution boundaries
 
-* GitHub Actions checks ancestry, frozen sources, build inputs, the manifest format and driver tests on hosted runners. Topic pushes run three compatibility suites using the [historical package](../../RECOVERY.md), including the consumer that pins its exact digest. See [verification](../../VERIFICATION.md).
-* A trusted operator runs the heavy suites offline. The stand has no GitHub credentials and accepts no workflow jobs or pull request payloads. Run only an independently reviewed driver with the fixed source snapshot. A hosted check alone cannot attest a stand result.
+* GitHub Actions checks ancestry, immutable inputs, the manifest format and Go driver tests. It restores the pinned source bundle, checks the consumer snapshots and reads the latest maintainer status per suite on the exact commit. It never downloads a compiler.
+* An operator checks independently reviewed inputs in isolation without GitHub credentials. GitHub does not send jobs or scripts to the stand. Heavy tests and log inspection stay on the stand.
+
+## Attesting the frozen inputs
+
+Confirm the full GitHub head independently. Compare the frozen paths with
+the upstream commit and verify the two files in [compiler.sha256](compiler.sha256)
+in the retained control A root. With the reviewed checkout at REVIEW, use
+the original evidence directories outside Git.
+
+```sh
+set -eu
+(cd "$CONTROL_A" && sha256sum -c --strict "$REVIEW/ci/stand/compiler.sha256")
+(cd "$CONTROLS" && sha256sum -c --strict "$REVIEW/ci/stand/upstream.sha256")
+(cd "$LZ4" && sha256sum -c --strict "$REVIEW/ci/stand/lz4.sha256")
+(cd "$ACL" && sha256sum -c --strict "$REVIEW/ci/stand/acl.sha256" && sha256sum -c --strict .work/full-e2e.sha256)
+```
+
+The [upstream record](upstream.sha256) covers the original pinned compiler,
+4,092 standard tests, 307 proof and verdict tests including three cached
+results, and the dual-kernel recheck of the verified CLI claim. Inspect the
+exit records and axiom reports. The [LZ4 record](lz4.sha256) binds the
+[0.1.6 consumer revision](https://github.com/glebvmx/rattle-rnd/tree/cf87893c62ecd02e38afd547baee3639db9272f0),
+its stand log, retained test output, external consumer evidence and AnTT
+logs. Require all three proof digests, both migration goals, native tests
+and differential checks. The external consumer log is historical. Do not
+rebuild the release. Neither record proves a fresh bootstrap on this head.
+
+After checking the actual inputs, logs and declared limits, the maintainer
+records a commit status outside the stand on that exact SHA. Use context
+`rattle/upstream`, `rattle/lz4` or `rattle/acl` and description
+`evidence=<SHA-256 of ci/stand/SUITE.sha256>`. Use the appropriate suite
+name in place of SUITE. Review new inputs and manifests together. Never
+reuse a status on another commit. The same revision's push and PR can read
+one status. An absent result, wrong owner, changed digest, rejection or
+pending status cannot authorize a merge. Actions considers the most recent
+100 statuses and waits up to 45 minutes for a missing or pending result.
+The final job rereads all three statuses without polling. Before merging,
+require these three contexts directly in the branch rules, in addition
+to Baseline integrity and Independent review. A successful workflow by
+itself cannot detect a later revocation. Recheck each latest author,
+state and evidence hash against the approved head at merge time.
+
+The [ACL record](acl.sha256) covers the [published consumer](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7).
+The consumer ran its unmodified `scripts/verify.sh` with no arguments, with
+`--go` and with `--netns` before publication. All 187 input files matched
+the published tree. GitHub checks the digests of the toolchain policy and
+verifier. Inspect the original logs under ACL for the [required outcomes](../../VERIFICATION.md#ci-scope),
+including all five expected rejections. Confirm the live compiler digest
+in `TestCompilerProvenance`. The historical compiler failed the digest check.
+
+In the retained consumer workspace, verify `.work/e2e.sha256` and
+`.work/proofs.sha256` from the ACL evidence directory against the source
+and seven generated artifacts. Compare the classifier and wire executables
+with their verdicts and reject nonempty axiom lists. Both the compiler
+under RATTLE_ROOT and the Bazel copy must match control A byte for byte.
+Never override the consumer's digest check or accept classification alone.
 
 ## Stand procedure
 

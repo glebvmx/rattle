@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  integrity:
-    name: Baseline integrity
+  inputs:
+    name: Baseline inputs
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -28,23 +28,60 @@ jobs:
           GOPROXY: "off"
           GOTOOLCHAIN: local
         run: |
+          go test -count=1 -v ci/*.go
+          go vet ci/*.go
           go test -count=1 -v ci/stand/*.go
           sha256sum ci/stand/compiler.sha256 ci/stand/main.go
           cat ci/stand/compiler.sha256
 
   regression:
     name: Regression (${{ matrix.suite }})
-    needs: integrity
-    if: github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'develop'
+    needs: inputs
+    permissions:
+      contents: read
+      statuses: read
     strategy:
       fail-fast: false
       matrix:
         suite: [upstream, lz4, acl]
     runs-on: ubuntu-24.04
-    timeout-minutes: 85
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Test compatibility with the pinned historical package
+      - name: Check frozen inputs and require stand evidence for this revision
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
         run: go run ci/baseline.go ${{ matrix.suite }}
+
+  integrity:
+    name: Baseline integrity
+    needs: [inputs, regression]
+    if: ${{ always() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - name: Require source checks and all three regressions
+        env:
+          INPUTS: ${{ needs.inputs.result }}
+          REGRESSION: ${{ needs.regression.result }}
+        run: test "$INPUTS" = success && test "$REGRESSION" = success
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - name: Recheck current attestations after the matrix
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GOPROXY: "off"
+          GOTOOLCHAIN: local
+        run: go run ci/baseline.go final

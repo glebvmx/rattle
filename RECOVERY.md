@@ -1,10 +1,10 @@
-# Anthropic Rattle source recovery
+# Rattle recovery
 
-Snapshot taken on 2026-12-28. Source commit [3237c1496bb7566637d2bacf51c67d8c984d4e56](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56) has tree 9493ee9075eac51400db09d3dbdb5c37357a0a0f. The original commit was unsigned. Preserve the separate trusted hashes for the bundle and compiler package.
+Snapshot taken on 2026-12-28. Source commit [3237c1496bb7566637d2bacf51c67d8c984d4e56](https://github.com/anthropics/rattle/commit/3237c1496bb7566637d2bacf51c67d8c984d4e56) has tree 9493ee9075eac51400db09d3dbdb5c37357a0a0f. The original commit was unsigned. Preserve the trusted hashes for the source bundle and private control A archive separately from the archives.
 
 The bundle includes HEAD and the only upstream branch, main. No tags, gitlinks or LFS pointers were found. Pull request refs are excluded. All upstream license and attribution files are in the original tree. The license inventory hashes names matching LICENSE, COPYING or NOTICE with optional extensions. It is not a redistribution opinion for separately downloaded dependencies.
 
-## Restore into a new directory
+## Restore the upstream source
 
 Download the six individual assets from the [preservation release](https://github.com/glebvmx/rattle/releases/tag/upstream-2026-12-17-3237c1496) (including SHA256SUMS) into one directory and run from there. Use an empty destination. Only the file protocol is needed.
 
@@ -25,16 +25,24 @@ git -C recovered show-ref --head | awk '{print $1 "\t" $2}' | sort | diff -u ups
 (cd recovered && sha256sum --quiet -c ../licenses.sha256 && sha256sum -c ../build-inputs.sha256)
 ```
 
-## Compiler from the existing release
+## Restore control A
 
-The original [amd64 Debian package](https://github.com/glebvmx/rattle-rnd/releases/tag/compiler-0.1.0-git3237c1496) is available separately. Download it from the linked release and verify its SHA-256 before extraction. To verify the executable without installing or running it, extract it into an empty temporary directory.
+The public bundle restores the upstream Git tree. Baseline verification additionally requires the private Linux amd64 archive from offline control A. Keep it outside Git on the isolated stand. Set `REVIEW` to the absolute path of a separately reviewed fork checkout containing [compiler.sha256](ci/stand/compiler.sha256). The upstream tree lacks this manifest. Run the following from the directory holding the archive.
 
 ```sh
 set -eu
-test ! -e package
-echo "172a04715f6b81da1eb25130a6d928dc976da7d3830767499f71b110fd500505  rattle_0.1.0+git3237c1496-1_amd64.deb" | sha256sum -c
-dpkg-deb -x rattle_0.1.0+git3237c1496-1_amd64.deb package
-echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  package/usr/bin/rattle" | sha256sum -c
+umask 077
+echo 'cc280ac8861b8b287428b16e4871aad5e1a840e7ef68270887814dfe87430987  rattle-control-A-3237c1496.tar.gz' | sha256sum --strict -c -
+(cd "$REVIEW" && echo 'da5e2448ca2c705b4e5245e81a245f23aaa75d0c49912411729f4be997ead773  ci/stand/compiler.sha256' | sha256sum --strict -c -)
+dest=$(mktemp -d)
+tar --extract --gzip --no-same-owner -f rattle-control-A-3237c1496.tar.gz -C "$dest"
+CONTROL_A="$dest/rattle-control-A-3237c1496"
+cmp "$REVIEW/ci/stand/compiler.sha256" "$CONTROL_A/compiler.sha256"
+(cd "$CONTROL_A" && sha256sum --strict -c "$REVIEW/ci/stand/compiler.sha256")
+test -x "$CONTROL_A/rattle/build/rattle"
+test -x "$CONTROL_A/rattle/build/cargo/release/antt"
 ```
 
-The source kit restores the Git tree. It does not include the external bootstrap dependency closure. Offline building, proof checking and production suitability are unconfirmed. Upstream describes Rattle as an unaudited research preview. Use an isolated environment for trusted inputs.
+These checks recover Rattle and AnTT without executing either file. Stop on any failure and recover the pinned inputs. Never substitute the historical package, control B or a new build. Keep control A private and out of production.
+
+The [offline inputs](BUILD.md#offline-preparation-results), proof evidence and bootstrap workspace for the [backend recheck](ci/stand/README.md#stand-procedure) are separate. Restoring the two files alone does not replay the tests or establish correctness.
