@@ -4,6 +4,7 @@ on:
     branches: ['**']
   pull_request:
     branches: [develop, main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
   contents: read
@@ -19,6 +20,26 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Check the trusted base explanation with the reviewed policy
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          cd "$(mktemp -d "$RUNNER_TEMP/policy.XXXXXXXX")"
+          file=experiments/06-trusted-base/main.go
+          case "$BASE" in
+            1976fa6c33b153fdbc921157169ae4952315018c|e722d78745ee1ea0eb5875279bcef14c8cadc05e)
+              # First adoption on develop and main. Neither tree has the checker.
+              git -C "$GITHUB_WORKSPACE" --no-replace-objects show "$HEAD_SHA:$file" > gate.go
+              echo 'ff93bb9a648bb30c679daaad6d1fcbeebfc8ac38f9ad06ea176a5d63d50fed4b  gate.go' | sha256sum --strict -c -
+              ;;
+            *)
+              git -C "$GITHUB_WORKSPACE" --no-replace-objects show "$BASE:$file" > gate.go
+              ;;
+          esac
+          GOWORK=off GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local go run gate.go "$BASE" "$HEAD_SHA"
       - name: Verify ancestry, sources and build inputs
         env:
           EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
