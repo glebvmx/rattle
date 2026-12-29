@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: Apache-2.0
+package main
+
+import (
+	"html"
+	"net/http"
+	"reflect"
+	"strings"
+	"testing"
+)
+
+func TestResolve(t *testing.T) {
+	files := tree{links: map[string]bool{"dir/link": true}}
+	name, err := files.resolve("dir/link", func(string) string { return "../README.md" })
+	if err != nil || name != "README.md" {
+		t.Fatal(name, err)
+	}
+	for _, target := range []string{"../../etc/passwd", "/outside", "link", ""} {
+		if _, err := files.resolve("dir/link", func(string) string { return target }); err == nil {
+			t.Errorf("accepted %q", target)
+		}
+	}
+}
+
+func TestLineRange(t *testing.T) {
+	for fragment, want := range map[string]bool{"L1": true, "L1-L2": true, "L0": false, "L2-L1": false, "L2-L3": false, "L2-L": false} {
+		if lineRange(fragment, "a\nb\n") != want {
+			t.Errorf("bad line decision %q", fragment)
+		}
+	}
+}
+
+func TestLocalLinks(t *testing.T) {
+	const from = "docs/README.md"
+	doc := parse("# Bootstrap A/B\n## Quick Start\n## Quick Start\n" +
+		"~~~sh\n# Example\n[example](absent)\n~~~\n" +
+		"`[example](absent)` <!-- ![comment](absent) -->\n" +
+		"[first](#quick-start) [second](#quick-start-1) [table](#bootstrap-ab)\n" +
+		"[other](../BUILD.md#a-projects-check-as-json-as-built)\n" +
+		"[dir](../docs/#quick-start) ![logo](brand/logo.png)\n" +
+		"<img src='brand/logo.png'> <a href='../LICENSE'>license</a>")
+	want := []string{"#quick-start", "#quick-start-1", "#bootstrap-ab", "../BUILD.md#a-projects-check-as-json-as-built", "../docs/#quick-start", "brand/logo.png", "brand/logo.png", "../LICENSE"}
+	if !reflect.DeepEqual(doc.links, want) {
+		t.Fatalf("links = %q", doc.links)
+	}
+	files := tree{
+		paths:    map[string]bool{from: true, "BUILD.md": true, "LICENSE": true, "docs": false, "docs/brand/logo.png": true},
+		docs:     map[string]document{from: doc, "BUILD.md": parse("## A project's check as JSON (as built)")},
+		external: make(map[string]bool),
+	}
+	for _, link := range doc.links {
+		if err := files.checkLink(from, link); err != nil {
+			t.Errorf("rejected %q: %v", link, err)
+		}
+	}
+	for _, link := range []string{"#quick-start-2", "#example", "../BUILD.md#missing", "#broken", "brand/missing.png", "%2e%2e/%2e%2e/etc/passwd", "/LICENSE", "file:///etc/passwd", "https://user@github.com/"} {
+		if files.checkLink(from, link) == nil {
+			t.Errorf("accepted %q", link)
+		}
+	}
+	delete(files.paths, "docs/brand/logo.png")
+	if files.checkLink(from, "brand/logo.png") == nil {
+		t.Error("accepted removed image")
+	}
+	files.docs[from] = parse("![logo](../docs) [guide]()")
+	if len(files.docs[from].links) != 2 || files.checkLink(from, "../docs") == nil || files.checkLink(from, "") == nil {
+		t.Error("accepted a directory image or an empty destination")
+	}
+}
+
+func TestReadme(t *testing.T) {
+	const original = "# Rattle\n\nAn original line.\n"
+	ok := `<img src="` + logo + `"><a href="` + workflow + `"><img src="` + html.EscapeString(badge) + `"></a>` +
+		"\n" + open + original + "\n</details>\n"
+	if err := checkREADME(ok, original, parse(ok)); err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range [][2]string{
+		{"line.", "line. "}, {"</details>", ""}, {"<summary>", "<summary>Other "},
+		{logo, "missing.png"}, {"branch=main", "branch=develop"}, {workflow, "elsewhere"},
+	} {
+		bad := strings.Replace(ok, change[0], change[1], 1)
+		if checkREADME(bad, original, parse(bad)) == nil {
+			t.Errorf("accepted change %q", change)
+		}
+	}
+}
+
+func TestStalePaths(t *testing.T) {
+	record := "renamed from `" + former + "` to `glebvmx/rattler`"
+	rejected := `{"old name", "` + former + `", id, false},`
+	for _, tc := range []struct {
+		name string
+		data string
+		bad  bool
+	}{
+		{"README.md", "glebvmx/rattler glebvmx/rattle-rnd glebvmx/rattle-acl-engine", false},
+		{"README.md", "[old](https://github.com/" + former + "/issues)", true},
+		{"ci/check.sh", "git clone https://github.com/" + former + ".git", true},
+		{"docs/plan.yaml", strings.Replace(former, "/", "%2F", 1), true},
+		{"UPSTREAM.md", record, false},
+		{"UPSTREAM.md", record + " " + former, true},
+		{"ci/baseline_test.go", rejected, false},
+		{"ci/baseline_test.go", strings.Replace(rejected, "false", "true", 1), true},
+		{"example.md", record, true},
+	} {
+		if stalePath(tc.name, tc.data) != tc.bad {
+			t.Errorf("unexpected stale path decision for %+v", tc)
+		}
+	}
+}
+
+func TestExternal(t *testing.T) {
+	files := tree{external: make(map[string]bool)}
+	for _, fragment := range []string{"#one", "#two"} {
+		if err := files.checkLink("README.md", workflow+fragment); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(files.external) != 1 || !files.external[workflow] {
+		t.Fatalf("unexpected requests %v", files.external)
+	}
+	for code, want := range map[int]string{200: "ok", 404: "missing", 410: "missing", 429: "rate-limited", 403: "inconclusive", 503: "inconclusive", 302: "inconclusive"} {
+		if got := classify(code, nil); got != want {
+			t.Errorf("HTTP %d: got %s, want %s", code, got, want)
+		}
+	}
+	h := make(http.Header)
+	h.Set("X-RateLimit-Remaining", "0")
+	if classify(403, h) != "rate-limited" {
+		t.Error("an exhausted quota is not a missing page")
+	}
+}

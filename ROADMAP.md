@@ -38,6 +38,6 @@ Have an external reviewer start from a clean public checkout with no project cre
 
 ### Automated documentation checks
 
-**RATTLER-04.** Add a Go check in CI for local links, heading fragments, images, the workflow badge and renamed repository paths. Check the original README against its pinned Git blob. Include fixtures that catch a broken fragment, a missing asset and a stale link while preserving historical examples and explicit refusal tests. Check external links separately and distinguish rate limits from missing resources. Keep the current required checks intact.
+**RATTLER-04.** The [offline checker](ci/docs/README.md) runs in Baseline inputs. It checks relative links, fragments, images, the badge, the original README blob and the former fork path. Run the external audit separately on reviewed URLs and investigate missing or inconclusive responses. Continue visual review for layout and unsupported Markdown.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.
