@@ -1,10 +1,33 @@
-# Rattle — independent fork
+# Rattler Lang
 
-[glebvmx/rattle](https://github.com/glebvmx/rattle) preserves [Anthropic's research release](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). This fork is maintained independently of Anthropic. The initial milestone preserves compiler behavior while documenting reproducibility and the limits of verification.
+<img align="right" src="docs/brand/rattler.png" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square at the tip of its tail" width="158">
+
+An independently maintained fork of the Rattle programming language.
+
+Rattler continues the development of Rattle with a focus on compiler correctness, formal verification, performance and backward compatibility.
+
+Based on Rattle by Anthropic.
+
+[Original research release](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56) · [Fork history](UPSTREAM.md) · [Verification](VERIFICATION.md)
 
 **Research use only.** Rattle and AnTT have known limitations. Keep untrusted inputs away from the compiler, build scripts and proof caches. No production suitability or end-to-end proof for the distributed executable is claimed.
 
 This repository maintains the [fork compiler and its CI](ci/stand/README.md). The [Linux amd64 manifest](ci/stand/compiler.sha256) identifies the two executables from offline control A. CI checks pinned source snapshots and requires operator attestations for [upstream, LZ4 and ACL](VERIFICATION.md#ci-scope) on each commit. No control binary is distributed.
+
+## Command line
+
+The primary command is `rattle`. Its alias `rattler` invokes the same compiler with the same arguments. Help text uses the original command name.
+
+On Linux, follow the [build guide](BUILD.md) or [restore an existing control](RECOVERY.md#restore-control-a). Once the executable is in `rattle/build/rattle`, run either command from the repository root.
+
+```sh
+./bin/rattle --help
+./bin/rattler --help
+```
+
+Both entries are relative symbolic links. Keep the links together with the checkout and preserve symlinks when copying it.
+
+## Project guide
 
 | Need | Start here |
 |---|---|
@@ -13,6 +36,7 @@ This repository maintains the [fork compiler and its CI](ci/stand/README.md). Th
 | Understand the source build | [Build](BUILD.md) |
 | Interpret proof checks | [Verification](VERIFICATION.md) |
 | Report a potential security issue | [Security](SECURITY.md) |
+| Explore the ten verification experiments | [Experiments](experiments/) |
 | Follow the baseline work | [Roadmap](ROADMAP.md) |
 
 ## Original release notes

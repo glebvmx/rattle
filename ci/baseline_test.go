@@ -3,6 +3,54 @@ package main
 
 import "testing"
 
+func TestForkRepository(t *testing.T) {
+	const id = "1515572435"
+	for _, tc := range []struct {
+		name, repo, id string
+		allowed        bool
+	}{
+		{"original", "glebvmx/rattle", id, true},
+		{"renamed", "glebvmx/rattler", id, true},
+		{"original reused", "glebvmx/rattle", "1515572436", false},
+		{"wrong fork", "glebvmx/rattler", "1500835946", false},
+		{"wrong owner", "other/rattler", id, false},
+		{"wrong path", "glebvmx/rattler/../other", id, false},
+		{"wrong case", "glebvmx/Rattler", id, false},
+		{"missing ID", "glebvmx/rattler", "", false},
+		{"missing name", "", id, false},
+		{"missing both on Actions", "", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("GITHUB_ACTIONS", "true")
+			t.Setenv("GITHUB_REPOSITORY", tc.repo)
+			t.Setenv("GITHUB_REPOSITORY_ID", tc.id)
+			name := forkRepository()
+			url, err := bundleURL()
+			if !tc.allowed {
+				if name != "" || url != "" || err == nil {
+					t.Fatalf("unexpected repository %q or bundle %q, error %v", name, url, err)
+				}
+				return
+			}
+			want := "https://github.com/" + tc.repo + "/releases/download/" + tag + "/anthropics-rattle.bundle"
+			if name != tc.repo || url != want || err != nil {
+				t.Fatalf("got repository %q, bundle %q, error %v", name, url, err)
+			}
+		})
+	}
+}
+
+func TestLocalBundleOnly(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "")
+	t.Setenv("GITHUB_REPOSITORY", "")
+	t.Setenv("GITHUB_REPOSITORY_ID", "")
+	url, err := bundleURL()
+	want := "https://github.com/glebvmx/rattle/releases/download/" + tag + "/anthropics-rattle.bundle"
+	if err != nil || url != want || forkRepository() != "" {
+		t.Fatalf("local recovery got repository %q, bundle %q, error %v", forkRepository(), url, err)
+	}
+}
+
 func TestRevokedWithDifferentCase(t *testing.T) {
 	good := status{Context: "rattle/lz4", State: "success", Description: "evidence=pin"}
 	good.Creator.ID, good.Creator.Login, good.Creator.Type = 40228716, "glebvmx", "User"
