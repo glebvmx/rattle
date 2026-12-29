@@ -130,8 +130,9 @@ mkdir -p "$CARGO_HOME" "$CACHE/repos"
 (cd antt && cargo fetch --locked)
 (cd antt && cargo vendor --locked --versioned-dirs "$CACHE/vendor" > "$CACHE/vendor.toml")
 test -s "$CACHE/vendor.toml"
-(cd rattle && bazel --batch --nosystem_rc --nohome_rc fetch --repository_cache="$CACHE/repos" --lockfile_mode=error //...)
 ```
+
+Use the [Bazel procedure](PUBLIC.md#inputs-and-controls) for all three source roots. Run `query` and then `fetch` online with separate fresh output roots. Only the repository cache is shared across Bazel invocations.
 
 5. Compare each fetched crate archive with Cargo.lock and the table.
    Match Bazel payloads to the registry lock hashes, source record
@@ -154,8 +155,9 @@ test -s "$CACHE/vendor.toml"
 cp "$CACHE/vendor.toml" "$CARGO_HOME/config.toml"
 export CARGO_NET_OFFLINE=true
 (cd antt && cargo metadata --offline --locked --format-version 1 > /dev/null)
-(cd rattle && bazel --batch --nosystem_rc --nohome_rc fetch --repository_cache="$CACHE/repos" --repository_disable_download --lockfile_mode=error //...)
 ```
+
+Repeat the [Bazel procedure](PUBLIC.md#inputs-and-controls) in offline mode. Run `query` and then `fetch` with fresh output roots, one per command per module. Never reuse the online output trees.
 
 A missing object, changed lock or network request leaves that step open.
 No new bootstrap is authorized for this baseline. A fully independent

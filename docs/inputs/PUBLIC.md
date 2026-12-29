@@ -9,7 +9,7 @@ This maintainer experiment used public downloads on a Linux x86-64 host, empty t
 3. Start with empty homes and an empty repository cache. Verify the downloaded Bazel 9.3.1 executable and the six dated Rust components against [the pins](artifacts.tsv). Keep downloads outside the source roots. Record the host and versions. Never let a preinstalled tool shadow a reviewed one.
 4. Follow the Cargo procedure in the inventory. For Bazel, set `CACHE` to an absolute scratch path. Use a fresh `OUT` directory per invocation. In each module run both `query` and `fetch` online, then repeat disconnected with loopback enabled. Keep the repository cache, replace the home and output directories, disable downloads and preserve lockfiles.
 
-For example, with Bash and the verified Bazel executable on PATH, run this function once per operation and module. The caller supplies `OUT`, an empty directory outside the sources, for each call.
+For example, with Bash and the verified Bazel executable on PATH, run this function once per operation and module. Each invocation makes a fresh output root under the system temporary directory. Keep that directory outside the sources. Run the online phase before disconnecting and the offline phase after isolation.
 
 ```sh
 resolve_module() (
@@ -17,6 +17,7 @@ resolve_module() (
   root=$1
   action=$2
   mode=$3
+  OUT=$(mktemp -d)
   case "$action" in query|fetch) ;; *) exit 1 ;; esac
   args=()
   case "$mode" in
@@ -32,6 +33,12 @@ resolve_module() (
     "$action" --repository_cache="$CACHE/repos" --lockfile_mode=error \
     "${args[@]}" //...
 )
+# Online example. Repeat with "$LZ4" and "$ACL".
+# resolve_module "$RATTLE" query online > rattle.online
+# resolve_module "$RATTLE" fetch online
+# After disconnection, repeat for each module in a new home.
+# resolve_module "$RATTLE" query offline > rattle.offline
+# resolve_module "$RATTLE" fetch offline
 ```
 
 Save query stdout to a file only on successful exit. Compare the complete sorted lists between modes. Use `LC_ALL=C sort targets.txt | sha256sum` with pipefail for the digests below. A query enumerates labels. Fetch analyzes the requested target pattern and obtains repositories. Its count can differ from the query.
@@ -50,7 +57,18 @@ All six Rust installer hashes and all 21 registry crate hashes matched. Cargo 1.
 
 With downloads disabled and networking isolated, `fetch` succeeded for 12,147 Rattle, 18 LZ4 and 6 ACL targets. All six online and offline fetches reported zero build actions. The module locks stayed unchanged.
 
-**Still open.** Reconstruct the OS from signed package indexes. Verify publisher signatures and review redistribution rights for each component. Audit the presence of every required input in disconnected execution. A successful fetch cannot establish that every build action can run offline. The private control A binaries, raw logs, proof outputs and caches were outside this exercise. No compiler was built, no theorem was rechecked and no consumer was executed by these commands. See the [evidence boundaries](../../VERIFICATION.md).
+## Debian package retrieval
+
+All [170 package archives](debian-origins.tsv) were downloaded without installing them. The existing Debian archive keyring (package version 2025.1) and `gpgv` verified both InRelease files. The signed dates and the security index expiry were checked at retrieval. For each suite the SHA-256 of `main/binary-amd64/Packages.xz` matched the signed record. Each package matched both the index and [the inventory](debian.tsv) by name, version, architecture and archive SHA-256. The control fields came from `dpkg-deb`.
+
+| Suite | InRelease date (UTC) | InRelease SHA-256 | Packages.xz SHA-256 |
+| --- | --- | --- | --- |
+| trixie | 2026-11-21 09:15:44 | `bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870` | `be3d7d96a040eda0505c1808cccc67f183bbc05dff0842c50f88e6c396557412` |
+| trixie-security | 2026-12-29 21:53:24 | `7d11d3a4511cc6667cfcaa11ac5ce0972af36c6fff7dd75abcec7dbe16f09208` | `8f480d409eba429e019fd17aaaac1fdf162f82dd2e31a27ac49e45f4874be31d` |
+
+These URLs and signed records describe one acquisition. Mirrors rotate and signed indexes expire. Obtain a trusted keyring independently, verify the applicable signed metadata and use authenticated historical sources for older versions. Stop on any mismatch.
+
+**Still open.** Reconstruct the OS from verified packages. Check remaining publisher signatures and review redistribution rights for each component. Audit the presence of every required input in disconnected execution. A successful fetch cannot establish that every build action can run offline. The private control A binaries, raw logs, proof outputs and caches were outside this exercise. No compiler was built, no theorem was rechecked and no consumer was executed by these commands. See the [evidence boundaries](../../VERIFICATION.md).
 
 ## Future cross-machine comparison
 
