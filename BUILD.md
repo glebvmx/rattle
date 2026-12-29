@@ -32,7 +32,12 @@ An external user can inspect these sources and attempt the networked procedure w
 - **Offline inputs.** Reproducing the recorded environment requires OS packages, Rust components, vendored crates, registry and Bazel data, and the [pinned consumer inputs](VERIFICATION.md#compatibility). The private archive contains these inputs. The ACL check also needs the separately retained generated module lock. The [recorded digests](#offline-preparation-results) cannot reconstruct missing files.
 - **Evidence.** A new run generates its own logs. Auditing the original maintainer attestations requires the original private logs and artifacts listed in the [stand procedure](ci/stand/README.md#attesting-the-frozen-inputs). A successful source build alone cannot reproduce those attestations.
 
-For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences. Run [the proof and compatibility checks](VERIFICATION.md#required-checks) separately. Do not substitute new bytes for control A. The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
+For a new build, record the host, paths, environment, versions, resolved input hashes and a comparison of the last two optimized stages. Compare Rattle and AnTT against the [published control hashes](ci/stand/compiler.sha256) and report any differences.
+
+- **Testing a new compiler.** Record the new executable hashes. Run [proof checks](VERIFICATION.md#required-checks) in isolation. For separate consumer experiments, verify that the installed and Bazel-selected compiler bytes match the new compiler under test. Attribute results only to that build and its actual inputs. If the toolchain cannot be identified, leave the result unverified.
+- **Checking the baseline.** The recorded compatibility procedure requires the original control A bytes and pinned consumer inputs. Never substitute a new build, change a pin or reuse an attestation for a different compiler. Without the original inputs, report the baseline check as unavailable.
+
+The [public verification backlog](ROADMAP.md#public-independent-verification) tracks missing evidence and distribution work.
 
 ## Maintainer recovery
 
