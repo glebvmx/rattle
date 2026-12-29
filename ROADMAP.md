@@ -12,7 +12,7 @@ The two authorized [offline controls](ci/stand/README.md#offline-controls) are c
 
 Compare the compiler, AnTT, assurance boundaries and CI of related projects. Review candidate improvements one at a time with pinned origins, licenses, compatibility tests and independent review. No third-party change enters the preserved snapshot.
 
-See the [ecosystem comparison and backlog](docs/ECOSYSTEM.md). Keep a separate pull request per candidate. Each proposal needs provenance, compatibility evidence, a description of changed trust assumptions and independent review.
+See the [ecosystem comparison and backlog](docs/ECOSYSTEM.md). See the [adoption order, registry proposal and proof coverage](docs/ADOPTION.md). Keep a separate pull request per candidate. Each proposal needs provenance, compatibility evidence, a description of changed trust assumptions and independent review.
 
 ## Development process
 
@@ -24,20 +24,20 @@ The following items are proposals. They do not authorize another bootstrap of th
 
 ### Cross-machine reproducible bootstrap
 
-**RATTLER-01.** For a future authorized candidate with changed build inputs, compare isolated cold builds on two independently provisioned Linux x86-64 machines. Preserve the identity of the toolchain, source, dependencies and environment on each host. Record paths, timestamps and parallelism. Compare stages 4 and 5 within each build and compare the final Rattle and AnTT bytes across hosts. Publish the comparison method and any unexplained differences. Keep the existing A/B record as a same-host measurement.
+**RATTLER-01.** For a future authorized candidate with changed build inputs, compare isolated cold builds on two independently provisioned Linux x86-64 machines. Preserve the identity of the toolchain, source, dependencies and environment on each host. Record paths, timestamps and parallelism. Compare stages 4 and 5 within each build and compare the final Rattle and AnTT bytes across hosts. Publish the comparison method and any unexplained differences. Keep the existing A/B record as a same-host measurement. Follow the [comparison procedure](docs/inputs/PUBLIC.md#future-cross-machine-comparison).
 
 ### Public independent verification
 
-**RATTLER-02.** Inventory the full dependency closure and redistribution terms. Publish a versioned manifest of primary sources and checksums, a cache preparation recipe, and instructions for obtaining inputs that cannot be redistributed. Include the consumer lockfiles and explain how to verify the pins independently.
+**RATTLER-02.** The [inventory](docs/inputs/) and [public resolution record](docs/inputs/PUBLIC.md) identify source pins, the consumer lock, licensing evidence and the cache preparation steps. Complete the review of redistribution conditions and reconstruct the OS from signed indexes.
 
 Have an external reviewer start from a clean public checkout with no project credentials. Record which source, offline, dual-kernel, negative and consumer checks can be repeated, which inputs remain unavailable and how results differ. Publish a sanitized record. Keep maintainer attestations and private executables out of this path. See [current limits](BUILD.md#building-outside-the-project).
 
 ### First compiler fix
 
-**RATTLER-03.** Select a confirmed compiler defect. Start with the smallest Rattle program that demonstrates it. Record the expected and observed behavior, exact command, pinned revision and exit status. Submit a narrow candidate patch outside the frozen paths with a failing-before, passing-after regression and a nearby negative case. Compare proof obligations, diagnostics, CLI and ABI compatibility and both pinned consumers. Require independent review and a separately approved development path before adopting the fix.
+**RATTLER-03.** The [missing plus diagnostic](experiments/11-compiler-fix/) has a minimal reproducer, a one-line candidate outside the frozen paths and an isolated failing-before, passing-after test. The running compiler still has the original diagnostic. Compare proof obligations, diagnostics, CLI and ABI compatibility and both pinned consumers. Require independent review and a separately approved development path before adopting the fix.
 
 ### Automated documentation checks
 
-**RATTLER-04.** Add a Go check in CI for local links, heading fragments, images, the workflow badge and renamed repository paths. Check the original README against its pinned Git blob. Include fixtures that catch a broken fragment, a missing asset and a stale link while preserving historical examples and explicit refusal tests. Check external links separately and distinguish rate limits from missing resources. Keep the current required checks intact.
+**RATTLER-04.** The [offline checker](ci/docs/README.md) runs in Baseline inputs. It checks relative links, fragments, images, the badge, the original README blob and the former fork path. Run the external audit separately on reviewed URLs and investigate missing or inconclusive responses. Continue visual review for layout and unsupported Markdown.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.

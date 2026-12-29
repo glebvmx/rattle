@@ -73,7 +73,8 @@ tasks:
   - id: RATTLE-FORK-05
     title: Archive the original compiler and build dependencies
     description: >-
-      Preserve https://github.com/glebvmx/rattle-rnd/releases/tag/compiler-0.1.0-git3237c1496.
+      Keep the historical package as recovery evidence only. Use retained control A
+      for maintainer checks. Distribute fork sources without compiler binaries.
       Pin Rust nightly-2026-08-15, the musl target, Bazel 9.3.1, Bazelisk, Cargo crates,
       Bazel modules, native tools, OS packages and the model toolchain.
     milestone: RATTLE-BASELINE
@@ -88,7 +89,7 @@ tasks:
     title: Compare two independent bootstrap runs
     description: >-
       Use two sequential, isolated, clean Linux x86-64 environments with AVX2.
-      Retain the original compiler package as the only distribution artifact.
+      Both runs are complete on one host. Keep B for comparison only.
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-05, RATTLE-FORK-07]
@@ -98,7 +99,7 @@ tasks:
       - Start without a supplied compiler. Require byte-identical O3 stages 4 and 5 within each run. Run the second bootstrap without network or cached build results.
       - Compare both runs and the shipped executable. Report bit reproducibility only on equality and independently review every discrepancy before acceptance.
   - id: RATTLE-FORK-07
-    title: Run the upstream verification suite through GitHub Actions
+    title: Require isolated upstream verification evidence in GitHub Actions
     description: >-
       Use Go for new automation, preserve upstream tooling and keep jobs processing
       untrusted changes isolated from credentials, trusted caches and privileged runners.
@@ -126,8 +127,10 @@ tasks:
   - id: RATTLE-FORK-09
     title: Run LZ4 and ACL consumer regressions
     description: >-
-      Use read-only snapshots of glebvmx/rattle-rnd at d42e896630e33e1801a043cf2a2ee8f8ef0e593e
-      and glebvmx/rattle-acl-engine at c68d82d55426a178ed811b88ac725fb0710b5180.
+      Use control A and read-only snapshots of glebvmx/rattle-rnd at cf87893c62ecd02e38afd547baee3639db9272f0
+      and glebvmx/rattle-acl-engine at c013d7827a6eb3a6ec6624c62dda8d66d32caed7.
+      Keep the historical package checks at d42e896630e33e1801a043cf2a2ee8f8ef0e593e
+      and c68d82d55426a178ed811b88ac725fb0710b5180 separate.
     milestone: RATTLE-BASELINE
     priority: 1
     depends_on: [RATTLE-FORK-07]
