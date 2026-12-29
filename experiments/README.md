@@ -1,0 +1,18 @@
+# Verification experiments
+
+The experiments below were evaluated against [the preserved source](../UPSTREAM.md) with the [control A evidence](../ci/stand/README.md). A candidate patch changes a disposable copy only. The experiments do not authorize replacing the compiler, editing the kernels or updating a consumer.
+
+| Area | Result on the isolated stand | Remaining work before adoption |
+|---|---|---|
+| [Proof listing comparison](01-recheck/) | Both producers must succeed even when their output matches. | Exercise the changed script with the complete dual-kernel workload. |
+| [Cache selection](02-caches/) | The candidate includes separate typing caches for arena and bump. | Derive cache ownership from the build graph before supporting other layouts. |
+| [Copied proof inputs](03-proof-sources/) | The preflight rejects modified, missing and extra files. | Establish a complete input inventory and protect it through verdict. |
+| [AnTT reports](04-antt-report/) | The four fixtures distinguish acceptance, two types of refusal and an inconclusive limit. | Review any schema change against the pinned tool and its real reports. |
+| [Direct proof evidence](05-proof-coverage/) | The inventory distinguishes direct tests, conditional checks, cached results, exclusions and missing evidence. | Investigate uncovered labels and model transitive dependencies. |
+| [Trusted base review](06-trusted-base/) | CI checks for an explicit soundness argument on relevant PRs. | Independent review evaluates the argument on the exact head. |
+| [Single-element borrow](07-from-mut/) | The owner recovers the written value. A false value fails. | Exercise other owner types and dependent contracts. |
+| [Mutable slice view](08-as-mut-slice/) | The caller can recover the changed array. A false final view fails. | Test custom partial views and additional forwarding implementations. |
+| [Ordered generation](09-fill-with/) | The ordered result passes. Swapping two results fails. | Verify other callers of the moved predicate and generated API. |
+| [Recheck failures](10-recheck-failures/) | The driver fails closed for ten simulated faults. | Preserve the real kernel checks alongside these simulations. |
+
+Run the Go tests on Linux from this directory with `GOPROXY=off GOTOOLCHAIN=local go test -count=1 ./...`. These tests do not run the full proof suite. See the individual notes for provenance, pinned inputs, diagnostics and limits. For a change to the live compiler or standard library, follow the [roadmap](../ROADMAP.md) and perform fresh verification of the changed inputs.

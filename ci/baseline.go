@@ -124,9 +124,32 @@ func allConfirmed(rows []status, required map[string]string) (bool, error) {
 	return complete, nil
 }
 
+// During the rename both paths must refer to the same fork.
+func forkRepository() string {
+	name := os.Getenv("GITHUB_REPOSITORY")
+	if os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" || (name != "glebvmx/rattle" && name != "glebvmx/rattler") {
+		return ""
+	}
+	return name
+}
+
+func bundleURL() (string, error) {
+	name := forkRepository()
+	if name == "" {
+		// A local recovery may fetch the public bundle without GitHub metadata.
+		// This fallback never authorizes a status request.
+		if os.Getenv("GITHUB_ACTIONS") != "" || os.Getenv("GITHUB_REPOSITORY") != "" || os.Getenv("GITHUB_REPOSITORY_ID") != "" {
+			return "", fmt.Errorf("wrong repository for source bundle")
+		}
+		name = "glebvmx/rattle"
+	}
+	return "https://github.com/" + name + "/releases/download/" + tag + "/anthropics-rattle.bundle", nil
+}
+
 func confirm(sha string, wait bool, suites ...string) {
 	token := os.Getenv("GH_TOKEN")
-	if token == "" || os.Getenv("GITHUB_REPOSITORY") != "glebvmx/rattle" || os.Getenv("GITHUB_REPOSITORY_ID") != "1515572435" {
+	name := forkRepository()
+	if token == "" || name == "" {
 		log.Fatal("wrong repository or missing read token")
 	}
 	required := make(map[string]string)
@@ -141,7 +164,7 @@ func confirm(sha string, wait bool, suites ...string) {
 		log.Println(sha, context, required[context])
 	}
 	client := http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
-	url := "https://api.github.com/repos/glebvmx/rattle/commits/" + sha + "/statuses?per_page=100"
+	url := "https://api.github.com/repos/" + name + "/commits/" + sha + "/statuses?per_page=100"
 	deadline := time.Now().Add(45 * time.Minute)
 	for {
 		req, err := http.NewRequest(http.MethodGet, url, nil)
@@ -197,7 +220,9 @@ func main() {
 	switch suite {
 	case "upstream":
 		archive := filepath.Join(tmp, "source.bundle")
-		download(archive, "https://github.com/glebvmx/rattle/releases/download/"+tag+"/anthropics-rattle.bundle", bundle)
+		url, err := bundleURL()
+		check(err)
+		download(archive, url, bundle)
 		run(tmp, "git", "clone", "-q", "-b", "main", archive, "source")
 		root := filepath.Join(tmp, "source")
 		head(root, source)
