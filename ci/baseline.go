@@ -24,7 +24,7 @@ const (
 	bundle   = "876f402403dff73887087d40722ac24d5296bfe41920ddf827f811916625515f"
 	compiler = "d1f3a4fe775e090cf5aea9930d5a35e694679372661772f3e90e0321d9f6937f"
 	lz4      = "cf87893c62ecd02e38afd547baee3639db9272f0"
-	acl      = "c68d82d55426a178ed811b88ac725fb0710b5180"
+	acl      = "c013d7827a6eb3a6ec6624c62dda8d66d32caed7"
 )
 
 func check(err error) {
@@ -214,11 +214,14 @@ func main() {
 		run(root, "sha256sum", "--strict", "-c", "delivery/inputs.sha256")
 	case "acl":
 		consumer(tmp, "rattle-acl-engine", acl)
-		policy, err := os.ReadFile(filepath.Join(tmp, "rattle-acl-engine/scripts/toolchain.sh"))
+		scripts := filepath.Join(tmp, "rattle-acl-engine", "scripts")
+		toolchain := filepath.Join(scripts, "toolchain.sh")
+		verify(toolchain, "40b4a978103b61632eebbfe877e94b5c3eb483a07243a2b4be9556511295fca6")
+		verify(filepath.Join(scripts, "verify.sh"), "2808e117c946c9b86c5099857242fa3c6b579c3f64d9fe3022156ff04f95ead2")
+		policy, err := os.ReadFile(toolchain)
 		check(err)
-		if !strings.Contains(string(policy), "\ncompiler="+compiler+"\n") {
-			fmt.Println("::error::Pinned ACL verifier does not accept control A. A reviewed consumer revision and full stand verification are required.")
-			os.Exit(1)
+		if !strings.Contains(string(policy), "\nsource_rev="+source+"\n") || !strings.Contains(string(policy), "\ncompiler="+compiler+"\n") {
+			log.Fatal("ACL requires a different Rattle source or compiler")
 		}
 	default:
 		log.Fatal("unknown suite")

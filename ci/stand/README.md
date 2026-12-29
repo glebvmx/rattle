@@ -30,6 +30,7 @@ set -eu
 (cd "$CONTROL_A" && sha256sum -c --strict "$REVIEW/ci/stand/compiler.sha256")
 (cd "$CONTROLS" && sha256sum -c --strict "$REVIEW/ci/stand/upstream.sha256")
 (cd "$LZ4" && sha256sum -c --strict "$REVIEW/ci/stand/lz4.sha256")
+(cd "$ACL" && sha256sum -c --strict "$REVIEW/ci/stand/acl.sha256" && sha256sum -c --strict .work/full-e2e.sha256)
 ```
 
 The [upstream record](upstream.sha256) covers the original pinned compiler,
@@ -57,14 +58,20 @@ to Baseline integrity and Independent review. A successful workflow by
 itself cannot detect a later revocation. Recheck each latest author,
 state and evidence hash against the approved head at merge time.
 
-**ACL is blocked.** The [pinned verifier](https://github.com/glebvmx/rattle-acl-engine/blob/c68d82d55426a178ed811b88ac725fb0710b5180/scripts/toolchain.sh)
-requires a different compiler. No accepted ACL evidence manifest exists
-for A. Keep the failure until a reviewed consumer revision accepts the exact
-digest. Then run that revision's unmodified `scripts/verify.sh` with
-RATTLE_ROOT set to the pinned Rattle module, check the compiler copied by
-Bazel, verify all outcomes listed in [VERIFICATION.md](../../VERIFICATION.md#ci-scope)
-and pin its original logs in acl.sha256. Classification alone is insufficient.
-Do not change the external project or override its digest check.
+The [ACL record](acl.sha256) covers the [published consumer](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7).
+The consumer ran its unmodified `scripts/verify.sh` with no arguments, with
+`--go` and with `--netns` before publication. All 187 input files matched
+the published tree. GitHub checks the digests of the toolchain policy and
+verifier. Inspect the original logs under ACL for the [required outcomes](../../VERIFICATION.md#ci-scope),
+including all five expected rejections. Confirm the live compiler digest
+in `TestCompilerProvenance`. The historical compiler failed the digest check.
+
+In the retained consumer workspace, verify `.work/e2e.sha256` and
+`.work/proofs.sha256` from the ACL evidence directory against the source
+and seven generated artifacts. Compare the classifier and wire executables
+with their verdicts and reject nonempty axiom lists. Both the compiler
+under RATTLE_ROOT and the Bazel copy must match control A byte for byte.
+Never override the consumer's digest check or accept classification alone.
 
 ## Stand procedure
 

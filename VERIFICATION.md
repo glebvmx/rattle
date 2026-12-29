@@ -18,7 +18,7 @@ For negative tests, pair a known valid example with a false statement, broken po
 ## Compatibility
 
 - [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/cf87893c62ecd02e38afd547baee3639db9272f0) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
-- [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c68d82d55426a178ed811b88ac725fb0710b5180) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
+- [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
 
 Keep consumer checkouts disposable. Record each check with its source commit, compiler hash, test environment, logs and result. Compare the installed file and the Bazel output of the original [bootstrapped rule](rattle/BUILD.bazel) with the [control A digest](ci/stand/compiler.sha256).
 
@@ -47,7 +47,7 @@ The [workflow](.github/workflows/baseline.yml) checks ancestry and rejects edits
 
 - Upstream restores the pinned Git bundle and requires control A evidence for the full standard suite, proof and verdict targets and the scoped backend recheck.
 - LZ4 checks the consumer revision, source inventory, A pin and proof manifest. Require the stand results for strict and permissive decoding, liblz4 comparison, all three proof digests, both migration proofs and the native tests.
-- ACL requires the unmodified consumer verifier, classifier and wire verdicts, theorem artifacts, no nonempty axiom lists, external library clients, false postcondition and suffix index rejections, borrow violation, IPv6 and IPv4 negative proofs, and the default Go checks including equivalence, counterexamples and budget exhaustion. The privileged network namespace suite is separate. **Blocked** until the consumer accepts A. Earlier classification and verdict checks on A are partial results.
+- ACL requires the unmodified consumer verifier, classifier and wire verdicts, theorem artifacts, no nonempty axiom lists, external library clients, false postcondition and suffix index rejections, borrow violation, IPv6 and IPv4 negative proofs, and the default Go checks including equivalence, counterexamples and budget exhaustion. The [stand record](ci/stand/acl.sha256) also covers separate `--go` and `--netns` runs. Both passed all 257 required results, including 97 top-level Go tests. The [consumer's hosted CI](https://github.com/glebvmx/rattle-acl-engine/actions/runs/52583611748) is a separate check.
 
 Treat inconclusive reports, skipped required tests, new axioms and disabled proof checks as blockers. Never replace a missing consumer result with a historical result from another compiler.
 

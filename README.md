@@ -4,7 +4,7 @@
 
 **Research use only.** Rattle and AnTT have known limitations. Keep untrusted inputs away from the compiler, build scripts and proof caches. No production suitability or end-to-end proof for the distributed executable is claimed.
 
-This repository maintains the [fork compiler and its CI](ci/stand/README.md). The [Linux amd64 manifest](ci/stand/compiler.sha256) identifies the two executables from offline control A. CI uses source snapshots and operator attestations for control A. No control binary is distributed. The [ACL compatibility check](VERIFICATION.md#ci-scope) remains blocked by the consumer’s compiler pin.
+This repository maintains the [fork compiler and its CI](ci/stand/README.md). The [Linux amd64 manifest](ci/stand/compiler.sha256) identifies the two executables from offline control A. CI checks pinned source snapshots and requires operator attestations for [upstream, LZ4 and ACL](VERIFICATION.md#ci-scope) on each commit. No control binary is distributed.
 
 | Need | Start here |
 |---|---|
