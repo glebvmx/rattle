@@ -21,6 +21,6 @@ All four cases matched on the [control A executable](../../ci/stand/compiler.sha
 | hole | 1 / 1 | `rejected:user` with one declaration containing a hole |
 | identity with a one-step limit | 3 / 3 | `step-limit`, proof outcome undetermined |
 
-The runner exits successfully only when all four observations match. Interruptions, bad JSON, missing results, unexpected assumptions and unrelated errors fail the experiment. Exit zero from AnTT can include holes or axioms. Synthetic cases cover those verdicts without granting any extra assumptions.
+The runner exits successfully only when all four observations match. It checks the process results, project and module verdicts, caught failures, cache write errors, library scope and non-module files, early stops, module counters, declaration errors and reported trust. A second diagnostic in these fields fails the experiment even when the expected error is present. This comparison assumes the pinned tool produces its documented schema. It does not validate arbitrary JSON producers or recompute summary statistics. Exit zero from AnTT can include holes or axioms. Synthetic cases cover those verdicts without granting any extra assumptions.
 
 The trusted inputs include the reviewed fixtures, the pinned executable, the host and the command environment. Both commands share AnTT's frontend and kernel. Agreement checks the reporting contract and provides no independent kernel assurance.

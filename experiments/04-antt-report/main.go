@@ -32,10 +32,18 @@ var examples = []example{
 
 // Only read the project report fields needed for these single-module fixtures.
 type report struct {
-	Exit    *int `json:"exit_status"`
-	Verdict string
-	Caught  []json.RawMessage
-	Trust   struct {
+	Exit         *int `json:"exit_status"`
+	Verdict      string
+	Caught       []json.RawMessage
+	CacheFailure json.RawMessage `json:"cache_write_failure"`
+	Libraries    []struct {
+		Name       string
+		Own        []string          `json:"own_modules"`
+		Reached    []string          `json:"reached_modules"`
+		NotChecked json.RawMessage   `json:"not_checked"`
+		BadFiles   []json.RawMessage `json:"files_that_are_no_modules"`
+	}
+	Trust struct {
 		Clean   bool
 		Assumed []json.RawMessage
 		Native  []json.RawMessage `json:"native_extensions"`
@@ -44,6 +52,7 @@ type report struct {
 	Modules []struct {
 		Name          string
 		Verdict       string
+		Stopped       json.RawMessage
 		KernelChecked bool `json:"kernel_checked"`
 		Elaborated    bool `json:"elaborated_this_run"`
 		Counts        map[string]*int
@@ -69,7 +78,19 @@ func compare(want example, checkExit, reportExit int, document []byte) error {
 	if r.Caught == nil || len(r.Caught) != 0 || len(r.Modules) != 1 {
 		return fmt.Errorf("expected one module and no caught failures")
 	}
+	if len(r.Libraries) != 1 || string(r.CacheFailure) != "null" {
+		return fmt.Errorf("expected one library and no cache error")
+	}
+	lib := r.Libraries[0]
+	if lib.Name != want.dir || string(lib.NotChecked) != "null" ||
+		lib.BadFiles == nil || len(lib.BadFiles) != 0 || lib.Reached == nil || len(lib.Reached) != 0 ||
+		len(lib.Own) != 1 || lib.Own[0] != want.dir {
+		return fmt.Errorf("unexpected library scope or diagnostics")
+	}
 	m := r.Modules[0]
+	if string(m.Stopped) != "null" {
+		return fmt.Errorf("module stopped or missing stopped field")
+	}
 	if m.Name != want.dir || m.Verdict != want.verdict {
 		return fmt.Errorf("unexpected module %q or verdict %q", m.Name, m.Verdict)
 	}
