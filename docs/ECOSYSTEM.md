@@ -5,7 +5,8 @@
 
 This catalogue follows the proof from a Rattle interface to an AnTT claim
 and the public record of its check. The [inventory](../ci/catalog/projects.tsv)
-covers all 17 public repositories owned by `glebvmx` on 30 December 2026.
+covers all 17 public repositories owned by `glebvmx` on 30 December 2026
+(snapshot completed at 17:38 UTC).
 It includes forks. The nine entries below contain Rattle or AnTT code or
 identify a specific draft. Rattler itself is the toolchain. The other seven
 default trees contain no `.rt` or `.antt` source.
@@ -32,51 +33,60 @@ cases are never counted as project theorems.
 
 #### [ARP](https://github.com/glebvmx/rattler-arp)
 
-[c5e98098](https://github.com/glebvmx/rattler-arp/commit/c5e980983a592821b922ec3b778fe01b0b53a673) · [CI](https://github.com/glebvmx/rattler-arp/actions/runs/52793009746) · [v0.5.0](https://github.com/glebvmx/rattler-arp/releases/tag/v0.5.0)
+[2cd720a1](https://github.com/glebvmx/rattler-arp/commit/2cd720a140da9893985735153d4cb56f3517d16f) · [CI](https://github.com/glebvmx/rattler-arp/actions/runs/52801416687) · [v0.6.0](https://github.com/glebvmx/rattler-arp/releases/tag/v0.6.0)
 
-**Verified** for the fixed Ethernet/IPv4 profile. The [28-byte codec](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/src/lib.rt)
-[round trip](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Codec.antt) assumes opcode 1 or 2, 48-bit MAC addresses
+**Verified** for the fixed Ethernet/IPv4 profile. The [28-byte codec](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/src/lib.rt)
+[round trip](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Codec.antt) assumes opcode 1 or 2, 48-bit MAC addresses
 and 32-bit IPv4 addresses. In a replay from phase zero,
-[address conflict detection](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Acd.antt) requires three credited probes,
+[address conflict detection](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Acd.antt) requires three credited probes,
 a wait of at least two seconds after the last probe and the first announcement
 before use. The host supplies time, jitter and polls and sends the packets.
 No sender authentication follows.
 
-**Partially verified** for variable-width profiles. The [profile proofs](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Profiles.antt)
+**Partially verified** for variable-width profiles. The [profile proofs](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Profiles.antt)
 bound accepted lengths to 12–1,028 bytes. The general round trip has test
-coverage only.
-The [ledger](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/PROOFS.md) records a source check at `a6eb9dd1` and rejection controls.
-CI confirms the separate stand result against the [artifact digests](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/ci/stand/proofs.sha256).
+coverage only. For [Dynamic ARP Inspection](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Inspection.antt), a
+newer binding update retains exactly the static cache rows in order.
+The host supplies the binding data. The [ledger](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/PROOFS.md) records
+a source check at `15aa47a1` and rejection controls.
+CI confirms the separate stand result against the [artifact digests](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/ci/stand/proofs.sha256).
 
 #### [IPv4 and IPv6](https://github.com/glebvmx/rattler-ip)
 
-[fe55380b](https://github.com/glebvmx/rattler-ip/commit/fe55380be45f61ec4c5cbd041c39cc03588526b9) · [CI](https://github.com/glebvmx/rattler-ip/actions/runs/52792457485) · [v0.4.0](https://github.com/glebvmx/rattler-ip/releases/tag/v0.4.0)
+[92bffb06](https://github.com/glebvmx/rattler-ip/commit/92bffb065af1026c4607e86fec30a546a857e6f4) · [CI](https://github.com/glebvmx/rattler-ip/actions/runs/52801650395) · [v0.5.0](https://github.com/glebvmx/rattler-ip/releases/tag/v0.5.0)
 
-**Verified** for [batch reassembly](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/src/lib.rt). On success,
-[exactly one fragment](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/proofs/Unique.antt) supplies each payload
-position. The [transit theorem](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/specs/Transit.antt) covers any
+**Verified** for [batch reassembly](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/src/lib.rt). On success,
+[exactly one fragment](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/proofs/Unique.antt) supplies each payload
+position. The [transit theorem](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/specs/Transit.antt) covers any
 permutation of up to 8,192 fragments from a successful split. Each must
-arrive once, unchanged, under the [shape, protocol and length conditions](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/README.md).
-For example, IPv6 requires a non-atomic Fragment immediately after the base
-header and excludes TCP, UDP and ICMPv6 on this path. The
-[proof record](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/PROOFS.md) and [stand digests](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/ci/stand/proofs.sha256)
+arrive once, unchanged, under the [shape, protocol and length conditions](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/README.md).
+The IPv6 source profile starts with a terminal protocol immediately
+after the base header. The [prefix proof](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/specs/Upper.antt)
+covers first-header requirements including TCP, UDP and ICMPv6.
+A [one-hop theorem](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/specs/EndToEnd.antt) compares forwarding the
+restored datagram with forwarding each fragment once, assuming eligible
+inputs and accounting for congestion marking. This is a conditional byte
+comparison. It does not promise network delivery. The
+[proof record](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/PROOFS.md) and [stand digests](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/ci/stand/proofs.sha256)
 support a separate stand status. Hosted CI covers portable checks.
 
 #### [Spanning Tree Protocol](https://github.com/glebvmx/rattler-stp)
 
-[20739460](https://github.com/glebvmx/rattler-stp/commit/207394605c802fb246bc57b45bcd65adeff94054) · [CI](https://github.com/glebvmx/rattler-stp/actions/runs/52796247052) · [v0.6.0](https://github.com/glebvmx/rattler-stp/releases/tag/v0.6.0)
+[f26580f9](https://github.com/glebvmx/rattler-stp/commit/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719) · [CI](https://github.com/glebvmx/rattler-stp/actions/runs/52800799688) · [v0.7.0](https://github.com/glebvmx/rattler-stp/releases/tag/v0.7.0)
 
-**Verified** for the [local port gate](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/timed/src/lib.rt). If a port is disabled
-or blocking at tick `s`, [both-waits](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/gate/proofs/Safety.antt) rules out
+**Verified** for the classic [local port gate](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/timed/src/lib.rt). If a port is disabled
+or blocking at tick `s`, [both-waits](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/gate/proofs/Safety.antt) rules out
 forwarding before tick `s + 2d`. Every active Forward Delay
 must be at least `d`. Successful steps use monotone time, the previous
 returned state and the supplied role. This does not prove convergence or
-transient loop freedom. See the [proofs and finite-state experiments](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/PROOFS.md)
-and the [digests](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/ci/proofs.sha256) behind the stand status.
-A separate [static convergence theorem](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/convergence/proofs/Network.antt)
+transient loop freedom. See the [proofs and finite-state experiments](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/PROOFS.md)
+and the [digests](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/ci/proofs.sha256) behind the stand status.
+A separate [static convergence theorem](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/convergence/proofs/Network.antt)
 assumes graph certificates, reliable deliveries and no faults, restarts
 or timers. Correspondence of the implementation to those assumptions is
-tested. Hosted CI runs portable checks.
+tested. In the separate [Rapid STP profile](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/rapid/proofs/Safety.antt),
+Alternate and Backup ports discard. Its handshake can permit earlier
+forwarding on a Designated port. Hosted CI runs portable checks.
 
 #### [BGP policy](https://github.com/glebvmx/rattler-bgp)
 
@@ -94,21 +104,25 @@ was found.
 
 #### [Managed Ethernet switch](https://github.com/glebvmx/rattler-switch)
 
-[b5d37932](https://github.com/glebvmx/rattler-switch/commit/b5d379329d06bc7990e4825cfa312fc8d27d3194) · [CI](https://github.com/glebvmx/rattler-switch/actions/runs/52797914113) · [v0.1.0](https://github.com/glebvmx/rattler-switch/releases/tag/v0.1.0) at `f7437579`
+[38358e2b](https://github.com/glebvmx/rattler-switch/commit/38358e2b5da18d66b04d6acbf65b1c9848c04977) · [CI](https://github.com/glebvmx/rattler-switch/actions/runs/52804141617) · [v0.1.0](https://github.com/glebvmx/rattler-switch/releases/tag/v0.1.0) at `f7437579`
 
-**Verified** for the [bridge pipeline](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/bridge/src/lib.rt). Every
-[eligible port](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/bridge/proofs/Pipeline.antt) appears exactly once in
+**Verified** for the [bridge pipeline](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/src/lib.rt). Every
+[eligible port](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/proofs/Pipeline.antt) appears exactly once in
 increasing ID order. Denial of a known unicast does not trigger flooding.
 This assumes reachable states, a single writer, valid Ethernet II input and
 supplied configuration and STP state. It says nothing about physical delivery.
-The [proof ledger](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/PROOFS.md) separates these claims from an
-[epoch model](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/model/src/Lib.antt) that trusts the native natural-number
-extension. The [stand record](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/evidence/README.md) at checkpoint `3f32bbb7` includes two rejection
+The [proof ledger](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/PROOFS.md) separates these claims from an
+[epoch model](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/model/src/Lib.antt) that trusts the native natural-number
+extension. The [stand record](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/evidence/README.md) at checkpoint `3f32bbb7` includes two rejection
 controls and 51,000 differential transitions across 1,000 seeds. These are
-historical tests. The reviewed head adds a [257-bucket index](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/fdb/specs/Index.antt).
-The [lookup proof](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/fdb/proofs/Lib.antt) connects chain search to the
-first match in the ordered table, including collisions. Its separate stand
-status covers the indexed driver. Hosted CI checks the portable subset.
+historical tests. The reviewed head uses a [257-bucket index](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/fdb/specs/Index.antt).
+The [lookup proof](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/fdb/proofs/Lib.antt) connects chain search to the
+first match in the ordered table, including collisions. Under the state
+invariant, an accepted
+[port flush](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/proofs/Trace.antt) removes a hit precisely when
+the stored port matches the selected port. The controller chooses that
+port. The separate stand status covers the indexed driver. Hosted CI
+checks the portable subset.
 
 #### [ACL engine](https://github.com/glebvmx/rattle-acl-engine)
 
