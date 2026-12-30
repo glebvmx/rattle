@@ -78,5 +78,11 @@ false postcondition `row.new ≡ [ 3, 9 ]` after copying the second byte
 over the first. Bazel reported 96.572 s for the successful run. This
 single observation cannot establish performance.
 
-Keep the patch experimental. These results cover the caller cases above.
-Downstream implementations and dynamic dispatch still need verification.
+## Partial views and dynamic receivers
+
+On A with all three library patches, the [additional callers](views/)
+passed together with the original caller, alloc and std. The negative
+variants failed at the requested postconditions for the forwarded
+payload, default guard, dynamic length and implementation relation.
+The [candidate profile](../candidate/) retains the default relation.
+A caller cannot assume every implementation returns the whole owner.

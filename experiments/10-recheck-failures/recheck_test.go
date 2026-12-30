@@ -53,6 +53,16 @@ func TestMain(m *testing.M) {
 		must(os.WriteFile(filepath.Join(os.Getenv("ANTT_CACHE_DIR"), name+".oantt"), nil, 0600))
 	}
 	switch filepath.Base(os.Args[0]) {
+	case "sed":
+		// Deliver the complete listing before failing the first command of
+		// the items pipeline. The subsequent awk and sort can both succeed.
+		cmd := exec.Command("/usr/bin/sed", args...)
+		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+		must(cmd.Run())
+		if len(args) == 3 && args[0] == "-n" && args[2] == os.Getenv("FAULT") {
+			fmt.Fprintln(os.Stderr, "fixture refused "+args[2])
+			os.Exit(42)
+		}
 	case "generate.sh":
 		mark("mounts")
 	case "antt-tool":
@@ -144,7 +154,21 @@ func fixture(t *testing.T) string {
 }
 
 func TestRecheck(t *testing.T) {
+	exerciseDriver(t, false)
+}
+
+func TestRND01Candidate(t *testing.T) {
+	exerciseDriver(t, true)
+}
+
+func exerciseDriver(t *testing.T, candidate bool) {
 	stages := strings.Fields("mounts claim claim-core statement terms quote file terms-mir backend final assemble")
+	// The original script compares the emitted bytes and ignores the failed
+	// producer in process substitution. Record this as a regression witness.
+	last, exit := "assemble", 0
+	if candidate {
+		last, exit = "final", 42
+	}
 	for _, tc := range []struct {
 		fault, last, diagnostic string
 		exit                    int
@@ -158,16 +182,40 @@ func TestRecheck(t *testing.T) {
 		{"depth", "terms-mir", "the proof isn't for a type depth of 3", 1},
 		{"backend", "backend", "fixture refused backend", 1},
 		{"final", "final", "fixture refused final", 42},
+		{"claim.listing", last, "fixture refused claim.listing", exit},
+		{"final.listing", last, "fixture refused final.listing", exit},
 		{"assemble", "assemble", "fixture refused assemble", 42},
 		{"changed", "assemble", "the program has changed", 1},
 	} {
 		t.Run(tc.fault, func(t *testing.T) {
 			root := fixture(t)
+			if candidate {
+				patch, err := filepath.Abs("../01-recheck/candidate.patch")
+				must(err)
+				// The fixture root corresponds to the rattle/ subdirectory.
+				apply := exec.Command("git", "apply", "--no-index", "-p2", patch)
+				apply.Dir = root
+				if out, err := apply.CombinedOutput(); err != nil {
+					t.Fatalf("apply candidate: %v\n%s", err, out)
+				}
+			}
 			out := root + "/output"
+			// A caller may select an output inside WORK. No intermediate
+			// listing may occupy that name when the second producer fails.
+			if tc.fault == "final.listing" {
+				must(os.MkdirAll(root+"/work", 0700))
+				out = root + "/work/claim.items"
+			}
 			must(os.WriteFile(out, []byte("stale"), 0700))
 			header := []byte{2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0}
 			depth := "2"
+			path := "/usr/bin:/bin"
 			switch tc.fault {
+			case "claim.listing", "final.listing":
+				self, err := os.Executable()
+				must(err)
+				must(os.Symlink(self, root+"/sed"))
+				path = root + ":" + path
 			case "link":
 				must(os.Symlink("Program.oantt", root+"/verdict/link"))
 			case "mir":
@@ -180,11 +228,14 @@ func TestRecheck(t *testing.T) {
 			defer cancel()
 			cmd := exec.CommandContext(ctx, root+"/bootstrap/recheck/recheck.sh", "verified", out, root+"/verdict")
 			cmd.Dir = root
-			cmd.Env = []string{"PATH=/usr/bin:/bin", "TMPDIR=" + root, "WORK=" + root + "/work",
+			cmd.Env = []string{"PATH=" + path, "TMPDIR=" + root, "WORK=" + root + "/work",
 				"ANTT=" + root + "/antt-tool", "ANTT_CORE=" + root + "/antt-core", "KERNEL=both",
 				"MIR=" + root + "/mir", "LISTING=" + root + "/listing", "RUN_UNDER=", "MAX_TYPE_DEPTH=" + depth,
 				"TRACE=" + root + "/trace", "FAULT=" + tc.fault}
 			b, err := cmd.CombinedOutput()
+			if files, err := filepath.Glob(root + "/work/.items.*"); err != nil || len(files) != 0 {
+				t.Fatalf("unexpected extraction scratch space: %v (%v)", files, err)
+			}
 			if cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != tc.exit || !strings.Contains(string(b), tc.diagnostic) {
 				t.Fatalf("want exit %d and %q, got %v\n%s", tc.exit, tc.diagnostic, err, b)
 			}
@@ -197,8 +248,8 @@ func TestRecheck(t *testing.T) {
 			}
 			if tc.exit == 0 {
 				got, err := os.ReadFile(out)
-				if err != nil || string(got) != "placeholder" {
-					t.Fatalf("control did not publish the marker: %v", err)
+				if err != nil || string(got) != "placeholder" || !strings.Contains(string(b), " meets ") {
+					t.Fatalf("expected published marker and success message: %v\n%s", err, b)
 				}
 			} else if _, err := os.Lstat(out); !os.IsNotExist(err) || strings.Contains(string(b), " meets ") {
 				t.Fatalf("output or success message survived refusal: %v\n%s", err, b)
