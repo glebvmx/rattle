@@ -20,7 +20,7 @@ Keep `main` stable. Integrate topic branches through `develop` and promote revie
 
 ## Backlog
 
-The following items are proposals. They do not authorize another bootstrap of the preserved version, changes to protected paths or the publication of binaries. The [project plan](docs/ctx/project.yaml) records the same work.
+The following items are proposals. They do not authorize another bootstrap of the preserved version, changes to protected paths or the publication of binaries. The [project plan](docs/ctx/project.yaml) also records RATTLER-01 through RATTLER-04.
 
 ### Cross-machine reproducible bootstrap
 
@@ -39,5 +39,15 @@ Have an external reviewer start from a clean public checkout with no project cre
 ### Automated documentation checks
 
 **RATTLER-04.** The [offline checker](ci/docs/README.md) runs in Baseline inputs. It checks relative links, fragments, images, the badge, the original README blob and the former fork path. Run the external audit separately on reviewed URLs and investigate missing or inconclusive responses. Continue visual review for layout and unsupported Markdown.
+
+### Licensing and a source release
+
+**RATTLER-05.** Before proposing a first Rattler release, review the exact files a user would receive.
+
+- Map each component to its origin, license, applicable notices and modifications. Include ported patches, third-party code, test data, artwork and the bootstrap inputs. Review [Apache-2.0](LICENSE), [NOTICE](NOTICE) and nested terms separately. Record what may be redistributed and flag any unresolved permissions.
+- Compare a source tag with a self-contained source archive. Explain how to obtain the selected compiler sources from the frozen tree and patches. Specify the version, checksums, provenance, dependencies and verification records. Exclude compiler binaries and private infrastructure. Document what an external user can reproduce from the proposed contents alone.
+- Keep the GitHub fork relationship through the first stable release. Revisit the decision only as a separate proposal after that milestone. Before any migration, review “Detaching a fork” in GitHub Docs and establish how to retain commit IDs, review history, protected refs, CI, Pages and the preservation release. Keep the original attribution in either case.
+
+Close this item with a reviewed distribution manifest, a proposed release procedure, a recovery test and a list of unresolved blockers. Publication and repository migration require separate decisions.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.
