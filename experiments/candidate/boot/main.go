@@ -30,17 +30,52 @@ const (
 
 var reviewed string // -ldflags="-X main.reviewed=<independently reviewed profile commit>"
 
-type profile struct{ version, tree string }
+type profile struct {
+	version, tree string
+	recoverFD     bool
+}
 
 // Selecting a version fixes both the expected source tree and its audit prefix.
 func selection(args []string) (profile, []string) {
-	if len(args) > 0 && args[0] == "-rc2" {
-		return profile{"0.1.0-rc.2", rc2Tree}, args[1:]
+	if len(args) > 0 && (args[0] == "-rc2" || args[0] == "-rc2-fd") {
+		return profile{"0.1.0-rc.2", rc2Tree, args[0] == "-rc2-fd"}, args[1:]
 	}
-	return profile{version, tree}, args
+	return profile{version, tree, false}, args
 }
 
-func (p profile) audit() string { return "audit/" + p.version }
+func (p profile) audit() string {
+	if p.recoverFD {
+		return "audit/0.1.0-rc.2.fd"
+	}
+	return "audit/" + p.version
+}
+
+// The only eligible predecessor stopped at generate.sh before stage 1.
+// Bind all three original records, including the negative verdict.
+var failedStage0 = [3]string{
+	"c1c8d8bbaaba3e566cc509ec190af69ddd3a91207bf65af48c28091d652e659e",
+	"df257d6100741be41d3ae67f0288c5027530bf52568a6d25f9b819705c7defd5",
+	"995f2ba869f841a01bff484b90e8a84bd2b4f405f479d23371ab37febde14db9",
+}
+
+func checkPredecessor(prefix string, pins [3]string) error {
+	for i, suffix := range []string{".start", ".log", ".finish"} {
+		if sum, err := digest(prefix + suffix); err != nil || sum != pins[i] {
+			return fmt.Errorf("missing or mismatched Stage 0 evidence %s%s", prefix, suffix)
+		}
+	}
+	return nil
+}
+
+func (p profile) predecessor() error {
+	if !p.recoverFD {
+		return nil
+	}
+	if p.version != "0.1.0-rc.2" || p.tree != rc2Tree {
+		return errors.New("unexpected recovery profile")
+	}
+	return checkPredecessor("audit/0.1.0-rc.2", failedStage0)
+}
 
 var inputs = []struct{ path, pin string }{
 	{"/work/retained/antt", antt},
@@ -191,6 +226,9 @@ func staged(root, head, expected string, after bool) error {
 }
 
 func (p profile) snapshot(after bool) error {
+	if err := p.predecessor(); err != nil {
+		return err
+	}
 	for _, input := range inputs {
 		if got, err := digest("sysroot" + input.path); err != nil || got != input.pin {
 			return fmt.Errorf("input mismatch %q", input.path)
@@ -198,16 +236,27 @@ func (p profile) snapshot(after bool) error {
 	}
 	return staged(source, base, p.tree, after)
 }
+func unreserved(audit string) error {
+	for _, suffix := range []string{".start", ".log", ".finish"} {
+		if _, err := os.Lstat(audit + suffix); !os.IsNotExist(err) {
+			return fmt.Errorf("check existing evidence %s%s", audit, suffix)
+		}
+	}
+	return nil
+}
+
 func (p profile) fresh() error {
 	for _, dir := range []string{"audit", "sysroot", "sysroot/proc", "sysroot/dev", "sysroot/work", source, source + "/.git", "sysroot/work/retained", "sysroot/opt", "sysroot/opt/rust", "sysroot/opt/rust/bin", "sysroot/root", "sysroot/root/.cargo"} {
 		if i, err := os.Lstat(dir); err != nil || !i.IsDir() {
 			return fmt.Errorf("expected plain directory %q", dir)
 		}
 	}
-	audit := p.audit()
-	for _, suffix := range []string{".start", ".log", ".finish"} {
-		if _, err := os.Lstat(audit + suffix); !os.IsNotExist(err) {
-			return fmt.Errorf("check existing evidence %s%s", audit, suffix)
+	if err := unreserved(p.audit()); err != nil {
+		return err
+	}
+	if p.tree == rc2Tree && !p.recoverFD {
+		if err := unreserved(p.audit() + ".fd"); err != nil {
+			return err
 		}
 	}
 	for _, device := range []string{"null", "zero", "random", "urandom"} {
@@ -273,6 +322,9 @@ func artifacts() (string, error) {
 }
 
 func (p profile) start(script, identity string) error {
+	if err := p.predecessor(); err != nil {
+		return err
+	}
 	t := time.Now()
 	audit := p.audit()
 	if err := record(audit+".start", "started="+t.UTC().Format(time.RFC3339Nano)+"\n"+identity); err != nil {
@@ -308,7 +360,7 @@ func valid(args []string, revision string) bool {
 func run(args []string) error {
 	p, args := selection(args)
 	if !valid(args, reviewed) {
-		return errors.New("usage: boot [-rc2] inspect|start REVIEWED_COMMIT")
+		return errors.New("usage: boot [-rc2|-rc2-fd] inspect|start REVIEWED_COMMIT")
 	}
 	if err := p.fresh(); err != nil {
 		return err
@@ -333,6 +385,9 @@ func run(args []string) error {
 		return err
 	}
 	identity := fmt.Sprintf("version=%s\nreviewed=%s\nhead=%s\ntree=%s\nsupervisor_sha256=%s\nscript_sha256=%x\n", p.version, reviewed, base, p.tree, driver, sha256.Sum256([]byte(script)))
+	if p.recoverFD {
+		identity += fmt.Sprintf("recovery=stage0-fd\nprior_start_sha256=%s\nprior_log_sha256=%s\nprior_finish_sha256=%s\n", failedStage0[0], failedStage0[1], failedStage0[2])
+	}
 	for _, input := range inputs {
 		identity += input.pin + "  " + input.path + "\n"
 	}
