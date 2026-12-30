@@ -38,7 +38,15 @@ sha256sum boot
 
 Prepare a trusted disposable Debian root at `$WORK/sysroot` before inspection.
 Provide real directories for `proc`, `dev`, a writable `tmp` and regular empty
-mount points for `dev/{null,zero,random,urandom}`. Use the verified offline
+mount points for `dev/{null,zero,random,urandom}`. Provide the symlink
+`dev/fd -> /proc/self/fd` inside the root. Stage 0 uses Bash process
+substitution in [generate.sh](../../../rattle/bootstrap/mounts/generate.sh#L82-L86).
+Both inspection and startup test that redirection after mounting procfs
+before any reservation. The first RC2 attempt stopped in Stage 0 because
+this symlink was missing. It produced no compiler. Keep the failed
+reservation and its audit records intact.
+
+Use the verified offline
 toolchain, musl components, linked libraries, vendor tree and Cargo config
 from the retained inputs. Exclude credentials, shared hard links, nested
 mounts, hooks, filters, external Git object stores and competing writers.

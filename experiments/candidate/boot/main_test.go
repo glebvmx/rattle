@@ -77,6 +77,25 @@ func TestEntryPoint(t *testing.T) {
 	}
 }
 
+func TestDescriptorProbe(t *testing.T) {
+	if strings.Count(preflight, descriptorProbe) != 1 {
+		t.Fatal("missing descriptor preflight")
+	}
+	check := func(script string) error {
+		cmd := exec.Command("/bin/bash", "-euc", script)
+		cmd.Env = []string{"LC_ALL=C"}
+		return cmd.Run()
+	}
+	if err := check(descriptorProbe); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a broken input redirect without touching the host's /dev.
+	broken := strings.Replace(descriptorProbe, "< <(printf '%s\\n' rattle)", "< /dev/null/missing", 1)
+	if err := check(broken); err == nil {
+		t.Fatal("accepted failed input redirection")
+	}
+}
+
 func TestReservation(t *testing.T) {
 	file := filepath.Join(t.TempDir(), version+".start")
 	result := make(chan error, 2)

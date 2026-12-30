@@ -86,10 +86,18 @@ done
 exec env -i PATH=/opt/rust/bin:/usr/local/bin:/usr/bin:/bin HOME=/root LC_ALL=C CARGO_NET_OFFLINE=true JOBS=11 /usr/sbin/chroot sysroot /bin/bash -ec "$2" /work/tree/rattle/bootstrap.sh
 `
 
+// Stage 0 reads module paths through Bash process substitution. Exercise
+// the redirection inside the chroot before consuming a version slot.
+const descriptorProbe = `IFS= read -r probe < <(printf '%s\n' rattle) && [[ $probe == rattle ]] || {
+  echo 'Bash process substitution failed in the sysroot. Check /dev/fd and procfs.' >&2
+  exit 1
+}
+`
+
 const preflight = `set -euo pipefail
 test "$#" = 0
 test "$(wc -l </proc/net/route)" = 1
-test "$(uname -m)" = x86_64
+` + descriptorProbe + `test "$(uname -m)" = x86_64
 grep -qw avx2 /proc/cpuinfo
 awk '$1 == "MemAvailable:" && $2 >= 48000000 && $3 == "kB" { ok=1 } END { exit !ok }' /proc/meminfo
 test "$(command -v rustc)" = /opt/rust/bin/rustc
