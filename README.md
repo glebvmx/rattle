@@ -1,4 +1,10 @@
-# Rattler Lang — A fork of the Rattle programming language
+# Rattler Lang
+
+<p align="center">
+  <img src="docs/brand/rattler.png" width="132" height="132" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square on its tail">
+  <br>
+  <a href="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain"><img src="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&amp;event=push" alt="Baseline CI on main"></a>
+</p>
 
 **Rattler Lang** is an independently maintained research fork of [Anthropic’s Rattle](UPSTREAM.md), a Rust-like, dependently typed programming language for systems programming. Rattler focuses on compiler correctness, formal verification, performance and backward compatibility.
 
@@ -19,12 +25,6 @@ For `max(3, 7)`, the result is `7`. The [proof](rattle/tests/programs/separate/a
 [Language guide](rattle/docs/GUIDE.md) · [Compiler](rattle/compiler/) · [Quick Start](#quick-start) · [FAQ](#faq) · [Project Status](#project-status) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 **Research use only.** Run the compiler, build scripts and proof tools in isolation on trusted inputs. There is no end-to-end correctness or production safety guarantee. See [Security](SECURITY.md).
-
-<p align="center">
-  <img src="docs/brand/rattler.png" width="132" height="132" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square on its tail">
-  <br>
-  <a href="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain"><img src="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&amp;event=push" alt="Baseline CI on main"></a>
-</p>
 
 ## Quick Start
 
