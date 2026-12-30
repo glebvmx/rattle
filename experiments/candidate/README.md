@@ -22,3 +22,11 @@ The command requires a fresh checkout at the original revision. It applies each 
 ## Soundness
 
 The source selection TCB includes the reviewed profile, Git, Go and the host. Use a normal full checkout with trusted Git configuration, no sparse paths and no concurrent writers. A matching tree identifies the staged sources only. It cannot authenticate a compiler, a cache or a proof. The [full verification requirements](../../VERIFICATION.md#required-checks) still apply. A baseline status covers control A only.
+
+## Copied program verification
+
+For the supported tracked program and core logic, require the
+[RND-03 sealed verdict](../03-proof-sources/) with independently
+recorded snapshot and compiler digests. Do not accept a successful
+inventory check alone. Keep the original layout for older artifacts.
+This external check makes no change to the compiler or proof format.
