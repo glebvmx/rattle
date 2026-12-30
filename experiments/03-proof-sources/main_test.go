@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -115,4 +116,56 @@ func TestRefuseIncompleteOrAmbiguousSnapshot(t *testing.T) {
 	refuse(link)
 	must(t, os.Symlink(dir, filepath.Join(dir, "external")))
 	refuse(dir)
+}
+
+func verdictFixture(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	put(t, root, "app.rt", "program")
+	put(t, root, "app.theorem", "theorem")
+	put(t, root, "specs.txt", "spec")
+	put(t, root, "rattle", "compiler")
+	put(t, root, "core.logic/libraries", "list")
+	put(t, root, "logic.hashes", "std hash Lib.antt\nModel hash Def/Lib.antt\n")
+	put(t, root, "logic/std/Lib.antt", "stdlib")
+	put(t, root, "logic/Model/Def/Lib.antt", "model")
+	return root
+}
+
+func manifestPin(t *testing.T, root string) string {
+	t.Helper()
+	b, err := snapshot(root)
+	must(t, err)
+	return fmt.Sprintf("%x", sha256.Sum256(b))
+}
+
+func TestVerdictInputs(t *testing.T) {
+	root := verdictFixture(t)
+	pin := manifestPin(t, root)
+	compiler := fmt.Sprintf("%x", sha256.Sum256([]byte("compiler")))
+	args, err := verdictArgs(root, pin, compiler)
+	must(t, err)
+	want := "verdict --crate-name app --library-crates core --threads 2 --mir --output result/app.mir " +
+		"--checked-logic core.logic --logic-hashes logic.hashes --logic std=logic/std --logic Model=logic/Model app.theorem"
+	if strings.Join(args, " ") != want {
+		t.Fatalf("unexpected verdict arguments %q", args)
+	}
+	if _, err := verdictArgs(root, pin, "other"); err == nil {
+		t.Fatal("accepted a different compiler")
+	}
+	for _, name := range []string{"rattle", "app.rt", "app.theorem", "specs.txt", "core.logic/libraries",
+		"logic.hashes", "logic/Model/Def/Lib.antt", "new.rt"} {
+		dir := verdictFixture(t)
+		put(t, dir, name, "changed")
+		if _, err := verdictArgs(dir, pin, compiler); err == nil {
+			t.Fatalf("accepted modified %s", name)
+		}
+	}
+	for _, line := range []string{"", "std hash", "std hash Missing.antt", "std hash ../Lib.antt",
+		"../std hash Lib.antt", "--axiom hash Lib.antt", "std hash Lib.antt\nstd hash Lib.antt"} {
+		put(t, root, "logic.hashes", line)
+		if _, err := verdictArgs(root, manifestPin(t, root), compiler); err == nil {
+			t.Fatalf("accepted invalid library list %q", line)
+		}
+	}
 }
