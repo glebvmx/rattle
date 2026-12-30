@@ -28,6 +28,7 @@ For `max(3, 7)`, the result is `7`. The [proof](rattle/tests/programs/separate/a
 Rattle contracts and AnTT proofs specify which packets a switch may send
 and which blocks a decoder may accept. Six projects below report verified
 properties using the preserved Anthropic Rattle compiler (control A).
+A seventh checks the same STP theorem in standalone AnTT and Lean 4.
 The BGP draft failed its proof check.
 
 | Project | Domain | Verified properties | Status |
@@ -35,6 +36,7 @@ The BGP draft failed its proof check.
 | [ARP](https://github.com/glebvmx/rattler-arp) | LAN | [Codec round trip](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Codec.antt) | Verified |
 | [IP](https://github.com/glebvmx/rattler-ip) | IPv4/IPv6 | [One fragment per byte](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/proofs/Unique.antt) | Verified |
 | [STP](https://github.com/glebvmx/rattler-stp) | Ports | [Classic delay bound](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/gate/proofs/Safety.antt) | Verified |
+| [rattler-lean](https://github.com/glebvmx/rattler-lean) | Static STP | Conditional convergence in [AnTT](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/antt/src/Proof.antt#L79) and [Lean 4](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/lean/STP/Proof.lean#L97) | Verified |
 | [Switch](https://github.com/glebvmx/rattler-switch) | Bridge | [One copy per eligible port](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/proofs/Pipeline.antt) | Verified |
 | [ACL](https://github.com/glebvmx/rattle-acl-engine) | Policy | [Policy coverage](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/checks/proofs/Coverage.antt) | Verified |
 | [LZ4](https://github.com/glebvmx/rattle-rnd) | Codec | [Strict block endings](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Trace.antt) | Verified |

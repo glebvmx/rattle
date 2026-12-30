@@ -3,11 +3,11 @@
 <!-- catalog:begin -->
 ## Built with Rattler
 
-This catalogue follows the proof from a Rattle interface to an AnTT claim
-and the public record of its check. The [inventory](../ci/catalog/projects.tsv)
-covers all 17 public repositories owned by `glebvmx` on 30 December 2026
-(snapshot completed at 17:38 UTC).
-It includes forks. The nine entries below contain Rattle or AnTT code or
+This catalogue links each claim to its proof and public checks. The
+[inventory](../ci/catalog/projects.tsv) covers 18 public repositories owned by
+`glebvmx`, including forks. The 30 December 2026 survey at 17:38 UTC has
+been extended with rattler-lean and the updated profile. Older entries
+retain their original evidence revisions. The ten entries below contain Rattle or AnTT code or
 identify a specific draft. Rattler itself is the toolchain. The other seven
 default trees contain no `.rt` or `.antt` source.
 
@@ -18,7 +18,7 @@ are covered. **Tested** records observed cases. **Implemented** identifies
 code without a confirmed check here. **Planned** describes work absent
 from the default branch. A failed proof is recorded explicitly.
 
-The six projects with verified properties pin **control A**, the preserved
+Six projects with verified properties pin **control A**, the preserved
 [Anthropic Rattle build](../VERIFICATION.md) used by Rattler. This catalogue
 reviews their published results. It does not repeat their builds or
 attribute older results to changes in this fork. The trusted base includes
@@ -87,6 +87,24 @@ or timers. Correspondence of the implementation to those assumptions is
 tested. In the separate [Rapid STP profile](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/rapid/proofs/Safety.antt),
 Alternate and Backup ports discard. Its handshake can permit earlier
 forwarding on a Designated port. Hosted CI runs portable checks.
+
+#### [STP in Lean 4 and AnTT](https://github.com/glebvmx/rattler-lean)
+
+[74405923](https://github.com/glebvmx/rattler-lean/commit/744059234d12c67db95a933be5cd2a589577a6d8) · [CI](https://github.com/glebvmx/rattler-lean/actions/runs/52831812836) · [v0.1.0](https://github.com/glebvmx/rattler-lean/releases/tag/v0.1.0)
+
+**Verified** for a static delivery trace with a graph certificate.
+[Lean 4](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/lean/STP/Proof.lean#L97) and
+[standalone AnTT](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/antt/src/Proof.antt#L79)
+prove empty queues and the certified target rank by the initial potential
+bound. Each also excludes a parent cycle within one snapshot.
+The [model](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/docs/theorem.md) excludes timers and failures.
+It leaves transient forwarding safety open.
+
+Hosted CI checks Lean and the benchmark report. The separate
+[AnTT check](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/results/v0.1.0/antt.log)
+uses the control A checker and a dual-kernel replay with native natural
+arithmetic. The [120 measurements](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/results/v0.1.0/summary.md)
+include startup and imports on one host.
 
 #### [BGP policy](https://github.com/glebvmx/rattler-bgp)
 
