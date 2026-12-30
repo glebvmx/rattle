@@ -1,0 +1,21 @@
+# Rattler candidate source
+
+This opt-in profile stages [RND-01](../01-recheck/) in a separate checkout. It leaves the fork's frozen source and original build path intact. No candidate executable is distributed.
+
+Use a trusted full checkout and a new directory on the isolated stand. Review the patch and the [expected Git tree](main.go) together. From the fork root, run
+
+```sh
+set -eu
+dst=$(mktemp -d)/candidate
+git clone --no-local --no-checkout . "$dst"
+git -C "$dst" checkout --detach 3237c1496bb7566637d2bacf51c67d8c984d4e56
+cd experiments
+GOPROXY=off GOTOOLCHAIN=local go run ./candidate "$dst"
+git -C "$dst" diff --cached --stat
+```
+
+The command requires a fresh checkout at the original revision. It applies each patch to the working tree and index and verifies the complete tracked tree after each step. It prints only the final tree on success. On error the disposable directory may be partially staged. Discard it. Never resume from a partial tree.
+
+## Soundness
+
+The source selection TCB includes the reviewed profile, Git, Go and the host. Use a normal full checkout with trusted Git configuration, no sparse paths and no concurrent writers. A matching tree identifies the staged sources only. It cannot authenticate a compiler, a cache or a proof. The [full verification requirements](../../VERIFICATION.md#required-checks) still apply. A baseline status covers control A only.
