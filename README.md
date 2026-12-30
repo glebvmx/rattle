@@ -1,20 +1,30 @@
-# Rattler Lang
+# Rattler Lang — A fork of the Rattle programming language
+
+**Rattler Lang** is an independently maintained research fork of [Anthropic’s Rattle](UPSTREAM.md), a Rust-like, dependently typed programming language for systems programming. Rattler focuses on compiler correctness, formal verification, performance and backward compatibility.
+
+This [example from the Rattle test suite](rattle/tests/programs/separate/a/src/lib.rt#L23-L29) finds the larger of two bytes. The `ensures` clause expresses that promise in AnTT.
+
+```rattle
+#[inline]
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+```
+
+For `max(3, 7)`, the result is `7`. The [proof](rattle/tests/programs/separate/a/proofs/Lib.antt#L21-L22) checks both branches against the [specification](rattle/tests/programs/separate/a/specs/Lib.antt#L8-L9) for every pair of bytes, including equal inputs.
+
+[Language guide](rattle/docs/GUIDE.md) · [Compiler](rattle/compiler/) · [Quick Start](#quick-start) · [FAQ](#faq) · [Project Status](#project-status) · [Roadmap](#roadmap) · [Contributing](#contributing)
+
+**Research use only.** Run the compiler, build scripts and proof tools in isolation on trusted inputs. There is no end-to-end correctness or production safety guarantee. See [Security](SECURITY.md).
 
 <p align="center">
   <img src="docs/brand/rattler.png" width="132" height="132" alt="Rattler, a coiled rattlesnake with a gold end-of-proof square on its tail">
   <br>
   <a href="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml?query=branch%3Amain"><img src="https://github.com/glebvmx/rattler/actions/workflows/baseline.yml/badge.svg?branch=main&amp;event=push" alt="Baseline CI on main"></a>
 </p>
-
-An independently maintained fork of the Rattle programming language.
-
-Rattler continues the development of Rattle with a focus on compiler correctness, formal verification, performance and backward compatibility.
-
-Based on Rattle by Anthropic.
-
-[Quick Start](#quick-start) · [Project Status](#project-status) · [Roadmap](#roadmap) · [Contributing](#contributing)
-
-**Research use only.** Run the compiler, build scripts and proof tools in isolation on trusted inputs. There is no end-to-end correctness or production safety guarantee. See [Security](SECURITY.md).
 
 ## Quick Start
 
@@ -39,6 +49,32 @@ To build a compiler from source, read the [requirements and limitations](BUILD.m
 ```
 
 `rattle` is the primary command. `rattler` is a relative symlink to the same executable. Keep symlinks intact when copying the checkout.
+
+## FAQ
+
+### What is Rattler Lang?
+
+Rattler Lang is a research fork of Rattle for systems programmers who want to specify and prove how their code behaves. Explore [parallel operations on slices](rattle/examples/chunks/) or follow a [small expression compiler](rattle/examples/exprc/) from its input to an x86 Linux executable.
+
+### How is Rattler related to Anthropic’s Rattle?
+
+Anthropic developed Rattle and released its compiler, standard library and proof tools. This fork preserves that [source snapshot](UPSTREAM.md) and maintains its own recovery procedures, compatibility checks and [experiments](experiments/). The baseline still uses the original language and compiler.
+
+### How does Rattler differ from Rust?
+
+Rattle shares Rust’s ownership and borrowing syntax. In plain Rattle, a verified array access such as `a[i]` requires a proof that the index is in bounds. The compiler also supports a [Rust dialect](rattle/tests/dialect/README.md) with different rules for operations such as indexing and arithmetic.
+
+### What is AnTT?
+
+[AnTT](antt/README.md) is the proof assistant used for Rattle contracts and proofs. A `requires` clause states what a verified caller must establish. An `ensures` clause describes what holds when the function returns. The [guide to contracts](rattle/docs/GUIDE.md#contracts) explains how these clauses refer to program values.
+
+### Is Rattler Lang related to Conda’s Rattler?
+
+No. [Conda’s Rattler](https://github.com/conda/rattler) provides Rust libraries for managing Conda packages. The Rattler Lang repository contains a programming language toolchain and its verification research.
+
+### How do I build the Rattler compiler?
+
+Check the [Linux x86-64 requirements](BUILD.md#building-outside-the-project), then follow the [source bootstrap procedure](rattle/README.md#building-from-source) in an isolated environment. The checksum command in [Quick Start](#quick-start) only checks input files. After the build, run `./bin/rattler --help` from the repository root.
 
 ## Project Status
 
