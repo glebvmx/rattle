@@ -15,9 +15,11 @@ before diff on complete output followed by exit 27. All ten cases ran on Linux a
 They establish no false acceptance by either kernel.
 
 The change uses two files in the already private recheck workspace.
-Run `go test -count=1 ./01-recheck` from experiments. The patch stays
-out of the live bootstrap until a separate full recheck is approved.
-Do not replace the original verification result with this test.
+Run `go test -count=1 ./01-recheck ./10-recheck-failures` from experiments.
+The [candidate profile](../candidate/) applies this change in a separate
+checkout. The [driver tests](../10-recheck-failures/) exercise both
+extractions through the publication decision. The real dual-kernel
+recheck remains a separate requirement.
 
 The failure scenario comes from [Rishi Jindal's change in
 rattlelang](https://github.com/rattlelang/rattle/commit/eb7b1d6930d766c59d5d03c401fbb6a3e289d3e5),

@@ -75,5 +75,27 @@ false postcondition `byte.new ≡ 42` after writing 41. Bazel reported
 92.046 s for the successful run. This single observation cannot establish
 performance.
 
-Keep the patch experimental. These results cover the caller cases above.
-Compatibility with other callers remains open.
+## Dependent callers
+
+With the [profile](../candidate/) staged and the original positive
+`rnd07` caller restored, copy [dependents](dependents/) to
+`rattle/tests/library/sequences/rnd07_dependents`. Run the additional
+library target on the same stand.
+
+```bash
+dep=tests/library/sequences/rnd07_dependents
+label="//$dep:rnd07_dependents"
+"${prove[@]}" "$label" //library/core/tests/sequences/one_element
+test -s "bazel-bin/$dep/rnd07_dependents.theorem"
+git -C .. apply "$exp/dependents-negative.patch"
+if "${prove[@]}" "$label" >"$out/dependent.log" 2>&1; then exit 1; else test "$?" = 1; fi
+grep -F "Checking the theorem of $label failed" "$out/dependent.log"
+grep -F 'goal returns' "$out/dependent.log"
+grep -F 'slot.new ≡ true' "$out/dependent.log"
+```
+
+The added callers exercise a Boolean, a nested array and two exchanges
+of a linear value. On A, with the three library patches together, the
+dependent crate and the upstream one-element test library passed. The
+changed Boolean claim failed at the final-owner obligation. These cases
+do not establish compatibility for arbitrary downstream callers.
