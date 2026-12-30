@@ -80,5 +80,13 @@ library left the caller’s return goals open. With the patch the caller
 and `//library/alloc` passed in a single Bazel invocation (97.127 s).
 The negative run failed at the swapped return goal `[42, 41, 43]`.
 These observations cover only the named targets. This run is not a
-performance benchmark. Keep the patch experimental pending broader
-caller and compatibility checks.
+performance benchmark.
+
+## Predicate compatibility
+
+With all three library patches staged and control A, the [compatibility
+caller](CALLERS.md), alloc, std and the collections elements library
+passed. The queue permutation failed its ordering goal. The independent
+totality claim failed because the function may diverge or panic.
+See the [caller inventory](CALLERS.md#upstream-inventory) for additional
+runtime and proof coverage required of the combined candidate.
