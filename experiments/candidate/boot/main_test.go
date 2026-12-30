@@ -14,16 +14,22 @@ import (
 func TestInvocation(t *testing.T) {
 	rev := strings.Repeat("1", 40)
 	for _, mode := range []string{"inspect", "start"} {
-		if !valid([]string{mode, rev}, rev) {
-			t.Fatal(mode)
+		first, original := selection([]string{mode, rev})
+		second, next := selection([]string{"-rc2", mode, rev})
+		if !valid(original, rev) || first.tree != tree || first.audit() != "audit/0.1.0-rc.1" {
+			t.Fatal("RC1", mode)
+		}
+		if !valid(next, rev) || second.tree != rc2Tree || second.tree == tree || second.audit() != "audit/0.1.0-rc.2" {
+			t.Fatal("RC2", mode)
 		}
 	}
-	for _, args := range [][]string{nil, {"inspect"}, {"resume", rev}, {"start", base}, {"start", rev, "given"}} {
-		if valid(args, rev) {
+	for _, args := range [][]string{nil, {"inspect"}, {"resume", rev}, {"start", base}, {"start", rev, "given"},
+		{"-rc2"}, {"-rc2", "resume", rev}, {"-rc2", "-rc2", "start", rev}, {"-other", "start", rev}} {
+		if _, parts := selection(args); valid(parts, rev) {
 			t.Fatalf("accepted %q", args)
 		}
 	}
-	for _, bad := range []string{"", base, tree, rev[:39], strings.Repeat("0", 40), strings.Repeat("z", 40)} {
+	for _, bad := range []string{"", base, tree, rc2Tree, rev[:39], strings.Repeat("0", 40), strings.Repeat("z", 40)} {
 		if valid([]string{"start", bad}, bad) {
 			t.Fatalf("accepted revision %q", bad)
 		}

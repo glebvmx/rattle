@@ -202,3 +202,31 @@ See the [adoption plan](ADOPTION.md) for the experiment results and the proposed
 1. Test verification status reporting on true, false and interrupted claims. Compare exit codes and reported outcomes. Inventory assumptions in slow-kernel and trusted-base jobs against both kernels and the original threat model.
 2. Evaluate a local registry with identical lockfile and input hashes on a disconnected, empty cache. Evaluate portable Guizo checks and Rattlex packaging separately, requiring the same ABI, proofs and consumer results.
 3. Review compiler, kernel and model changes individually. Require a licensed, pinned patch, a statement-level comparison, rejection tests and both consumers before any port. A single sample cannot establish long-term maintenance or soundness.
+
+## Open Rattle follow-up, 30 December 2026
+
+The comparison above describes the earlier survey. For the next review
+we pinned [Open Rattle at 3e36b332](https://github.com/openrattleorg/rattle/tree/3e36b33204f26f2aefcc0f8431923b66215c3ecf).
+[GitHub's comparison](https://github.com/openrattleorg/rattle/compare/2140cf993f1634d09f9cf400884f8d63a1e37439...3e36b33204f26f2aefcc0f8431923b66215c3ecf)
+puts it 625 commits ahead of the surveyed revision. The review below is
+selective. It also considers earlier changes, including the incremental
+build and subtraction passes. A commit count gives no measure of quality.
+
+The donor's top-level license matches the preserved Apache-2.0 license.
+Its [notice](https://github.com/openrattleorg/rattle/blob/3e36b33204f26f2aefcc0f8431923b66215c3ecf/NOTICE)
+adds Open Rattle attribution. Each port carries the applicable notice and
+records its source. The AnTT, x86-model and compiler trees differ. Keep
+Rattler's pinned kernels, machine model, bootstrap script, verifier
+settings and CI. The ported AnTT files are compiler proofs.
+
+| Reviewed change | Decision and risk |
+|---|---|
+| [Include discovery](../experiments/13-includes/) | Take the token scan for string includes only. Preserve preamble, contract, alias and configuration handling. Lint, WebAssembly and byte includes are outside this port. |
+| [Function promotion](../experiments/14-fn-promotion/) | Keep free lifetimes in parameters conservative. The type checker proof covers a helper premise. It cannot rule out every unsound promotion. |
+| [Specialization](../experiments/15-specialization/) | Avoid collecting transitive exports for a prebuilt crate while keeping its exports for clients. Compare fresh and incremental callers after a generic edit. |
+| [O3 subtraction](../experiments/16-subtract/) | Include the arithmetic lemmas and counterexample. Check the emitted instructions and boundary outputs before interpreting timings. |
+| [Guard bindings](../experiments/17-guard-lets/) | Include the elaboration invariant. Check alternative order, failed bindings and rejection limits. |
+
+These are [opt-in changes](../experiments/candidate/). A successful
+donor workflow cannot certify the combined tree. A change in a consumer
+benchmark cannot be attributed to one pass without further evidence.

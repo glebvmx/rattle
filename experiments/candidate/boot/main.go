@@ -20,15 +20,27 @@ const (
 	version   = "0.1.0-rc.1"
 	base      = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
 	tree      = "38d89cfa37bd69625c386158ae068c137b0a6311"
+	rc2Tree   = "0910be818f0d294300395cfba2a0c40d577af4f7"
 	source    = "sysroot/work/tree"
 	output    = source + "/rattle/build/"
-	audit     = "audit/" + version
 	antt      = "a3e5b8964a827af278d92a51187696cc14af0eaa1f309ee659bd1c45540f8469"
 	lock      = "fc73453fcb83f51d5066b6ced31e85325e1c9143e88e56f10bc6bbd23f792404"
 	bootstrap = "82bbbe8df00de2a233756fd8ff82f5ec02373d0a414b0c2dbfbabb9efe449046"
 )
 
 var reviewed string // -ldflags="-X main.reviewed=<independently reviewed profile commit>"
+
+type profile struct{ version, tree string }
+
+// Selecting a version fixes both the expected source tree and its audit prefix.
+func selection(args []string) (profile, []string) {
+	if len(args) > 0 && args[0] == "-rc2" {
+		return profile{"0.1.0-rc.2", rc2Tree}, args[1:]
+	}
+	return profile{version, tree}, args
+}
+
+func (p profile) audit() string { return "audit/" + p.version }
 
 var inputs = []struct{ path, pin string }{
 	{"/work/retained/antt", antt},
@@ -170,20 +182,21 @@ func staged(root, head, expected string, after bool) error {
 	return nil
 }
 
-func snapshot(after bool) error {
-	for _, p := range inputs {
-		if got, err := digest("sysroot" + p.path); err != nil || got != p.pin {
-			return fmt.Errorf("input mismatch %q", p.path)
+func (p profile) snapshot(after bool) error {
+	for _, input := range inputs {
+		if got, err := digest("sysroot" + input.path); err != nil || got != input.pin {
+			return fmt.Errorf("input mismatch %q", input.path)
 		}
 	}
-	return staged(source, base, tree, after)
+	return staged(source, base, p.tree, after)
 }
-func fresh() error {
+func (p profile) fresh() error {
 	for _, dir := range []string{"audit", "sysroot", "sysroot/proc", "sysroot/dev", "sysroot/work", source, source + "/.git", "sysroot/work/retained", "sysroot/opt", "sysroot/opt/rust", "sysroot/opt/rust/bin", "sysroot/root", "sysroot/root/.cargo"} {
 		if i, err := os.Lstat(dir); err != nil || !i.IsDir() {
 			return fmt.Errorf("expected plain directory %q", dir)
 		}
 	}
+	audit := p.audit()
 	for _, suffix := range []string{".start", ".log", ".finish"} {
 		if _, err := os.Lstat(audit + suffix); !os.IsNotExist(err) {
 			return fmt.Errorf("check existing evidence %s%s", audit, suffix)
@@ -201,7 +214,7 @@ func fresh() error {
 	if disk.Bavail*uint64(disk.Bsize) < 30<<30 {
 		return errors.New("need 30 GiB free")
 	}
-	return snapshot(false)
+	return p.snapshot(false)
 }
 
 func record(path, text string) error {
@@ -251,8 +264,9 @@ func artifacts() (string, error) {
 	return log.String() + "stages_4_5_equal=true\n", nil
 }
 
-func start(script, identity string) error {
+func (p profile) start(script, identity string) error {
 	t := time.Now()
+	audit := p.audit()
 	if err := record(audit+".start", "started="+t.UTC().Format(time.RFC3339Nano)+"\n"+identity); err != nil {
 		return err
 	}
@@ -271,7 +285,7 @@ func start(script, identity string) error {
 	closed := errors.Join(log.Sync(), log.Close())
 	sum, hashed := digest(audit + ".log")
 	results, checked := artifacts()
-	err = errors.Join(runErr, closed, hashed, checked, snapshot(true))
+	err = errors.Join(runErr, closed, hashed, checked, p.snapshot(true))
 	finish := fmt.Sprintf("finished=%s\nduration=%s\nexit=%d\nlog_sha256=%s\n%schecks_passed=%t\nerror=%v\n",
 		time.Now().UTC().Format(time.RFC3339Nano), time.Since(t), exit, sum, results, err == nil, err)
 	return errors.Join(err, record(audit+".finish", finish))
@@ -280,14 +294,15 @@ func start(script, identity string) error {
 func valid(args []string, revision string) bool {
 	return len(args) == 2 && (args[0] == "inspect" || args[0] == "start") &&
 		args[1] == revision && len(revision) == 40 && strings.Trim(revision, "0123456789abcdef") == "" &&
-		revision != strings.Repeat("0", 40) && revision != base && revision != tree
+		revision != strings.Repeat("0", 40) && revision != base && revision != tree && revision != rc2Tree
 }
 
 func run(args []string) error {
+	p, args := selection(args)
 	if !valid(args, reviewed) {
-		return errors.New("usage: boot inspect|start REVIEWED_COMMIT")
+		return errors.New("usage: boot [-rc2] inspect|start REVIEWED_COMMIT")
 	}
-	if err := fresh(); err != nil {
+	if err := p.fresh(); err != nil {
 		return err
 	}
 	buf, err := os.ReadFile(source + "/rattle/bootstrap.sh")
@@ -309,15 +324,15 @@ func run(args []string) error {
 	if err != nil {
 		return err
 	}
-	identity := fmt.Sprintf("version=%s\nreviewed=%s\nhead=%s\ntree=%s\nsupervisor_sha256=%s\nscript_sha256=%x\n", version, reviewed, base, tree, driver, sha256.Sum256([]byte(script)))
-	for _, p := range inputs {
-		identity += p.pin + "  " + p.path + "\n"
+	identity := fmt.Sprintf("version=%s\nreviewed=%s\nhead=%s\ntree=%s\nsupervisor_sha256=%s\nscript_sha256=%x\n", p.version, reviewed, base, p.tree, driver, sha256.Sum256([]byte(script)))
+	for _, input := range inputs {
+		identity += input.pin + "  " + input.path + "\n"
 	}
 	fmt.Print(identity)
 	if args[0] == "inspect" {
 		return nil
 	}
-	return start(script, identity)
+	return p.start(script, identity)
 }
 
 func main() {

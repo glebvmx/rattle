@@ -25,6 +25,24 @@ var profile = []change{
 	{"09-fill-with/candidate.patch", "38d89cfa37bd69625c386158ae068c137b0a6311"},
 }
 
+var rc2 = []change{
+	{"13-includes/candidate.patch", "a9c20fb99a02c74749a171edc59df4a80ceac891"},
+	{"14-fn-promotion/candidate.patch", "0b8caa8b896fc69d02247e559cad8c463ae6338d"},
+	{"15-specialization/candidate.patch", "563b1e5546aaed5fea1824b90bed6537fed8f58b"},
+	{"16-subtract/candidate.patch", "b8b2b3c427a6e3e7309cd456ff78afa415e1e11c"},
+	{"17-guard-lets/candidate.patch", "0910be818f0d294300395cfba2a0c40d577af4f7"},
+}
+
+func selection(args []string) (string, []change) {
+	switch {
+	case len(args) == 1 && filepath.IsAbs(args[0]):
+		return args[0], profile
+	case len(args) == 2 && args[0] == "-rc2" && filepath.IsAbs(args[1]):
+		return args[1], append(profile, rc2...)
+	}
+	return "", nil
+}
+
 func git(dir string, input []byte, args ...string) (string, error) {
 	cmd := exec.Command("git", append([]string{"--no-replace-objects"}, args...)...)
 	cmd.Dir = dir
@@ -87,10 +105,11 @@ func stage(dir, base string, changes []change) (string, error) {
 
 func main() {
 	log.SetFlags(0)
-	if len(os.Args) != 2 {
-		log.Fatal("from experiments: go run ./candidate /absolute/path/to/fresh-upstream")
+	dir, changes := selection(os.Args[1:])
+	if dir == "" {
+		log.Fatal("from experiments: go run ./candidate [-rc2] /absolute/path/to/fresh-upstream")
 	}
-	tree, err := stage(os.Args[1], upstream, profile)
+	tree, err := stage(dir, upstream, changes)
 	if err != nil {
 		log.Fatalf("%v. Do not use this checkout", err)
 	}
