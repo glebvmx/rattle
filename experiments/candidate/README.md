@@ -4,6 +4,7 @@ This opt-in profile stages the following changes in a separate checkout. It leav
 
 1. [RND-01](../01-recheck/) checks both listing producers before comparing their output.
 2. [RND-02](../02-caches/graph/) requires a pinned plan from the configured verdict action.
+3. [RND-07](../07-from-mut/) connects a one-element loan to its final owner.
 
 Use a trusted full checkout and a new directory on the isolated stand. Review the patch and the [expected Git tree](main.go) together. From the fork root, run
 
