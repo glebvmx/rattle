@@ -22,6 +22,7 @@ var profile = []change{
 	{"02-caches/graph/candidate.patch", "db59af3c5618ea92bcbd1ad249b59820d340cf0e"},
 	{"07-from-mut/candidate.patch", "a70e2ccbfec49767094f2c1ec886291baff354c1"},
 	{"08-as-mut-slice/candidate.patch", "7e97b280acf41b3c3e38ed2975acad64262515ed"},
+	{"09-fill-with/candidate.patch", "59735cce10bcf10c4e45d505b729713698e42c2e"},
 }
 
 func git(dir string, input []byte, args ...string) (string, error) {

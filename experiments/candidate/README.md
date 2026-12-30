@@ -6,6 +6,7 @@ This opt-in profile stages the following changes in a separate checkout. It leav
 2. [RND-02](../02-caches/graph/) requires a pinned plan from the configured verdict action.
 3. [RND-07](../07-from-mut/) connects a one-element loan to its final owner.
 4. [RND-08](../08-as-mut-slice/) states implementation-specific mutable slice relations.
+5. [RND-09](../09-fill-with/) relates generator calls to the ordered slice result.
 
 Use a trusted full checkout and a new directory on the isolated stand. Review the patch and the [expected Git tree](main.go) together. From the fork root, run
 
