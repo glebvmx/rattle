@@ -32,10 +32,10 @@ The BGP draft failed its proof check.
 
 | Project | Domain | Verified properties | Status |
 | --- | --- | --- | --- |
-| [ARP](https://github.com/glebvmx/rattler-arp) | LAN | [Codec round trip](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Codec.antt) | Verified |
-| [IP](https://github.com/glebvmx/rattler-ip) | IPv4/IPv6 | [One fragment per byte](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/proofs/Unique.antt) | Verified |
-| [STP](https://github.com/glebvmx/rattler-stp) | Ports | [Delay bound](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/gate/proofs/Safety.antt) | Verified |
-| [Switch](https://github.com/glebvmx/rattler-switch) | Bridge | [One copy per eligible port](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/bridge/proofs/Pipeline.antt) | Verified |
+| [ARP](https://github.com/glebvmx/rattler-arp) | LAN | [Codec round trip](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Codec.antt) | Verified |
+| [IP](https://github.com/glebvmx/rattler-ip) | IPv4/IPv6 | [One fragment per byte](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/proofs/Unique.antt) | Verified |
+| [STP](https://github.com/glebvmx/rattler-stp) | Ports | [Classic delay bound](https://github.com/glebvmx/rattler-stp/blob/f26580f99f8ba3ce3cca2ad1e11f0ebc706ab719/gate/proofs/Safety.antt) | Verified |
+| [Switch](https://github.com/glebvmx/rattler-switch) | Bridge | [One copy per eligible port](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/proofs/Pipeline.antt) | Verified |
 | [ACL](https://github.com/glebvmx/rattle-acl-engine) | Policy | [Policy coverage](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/checks/proofs/Coverage.antt) | Verified |
 | [LZ4](https://github.com/glebvmx/rattle-rnd) | Codec | [Strict block endings](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Trace.antt) | Verified |
 | [BGP](https://github.com/glebvmx/rattler-bgp) | Policy | [None yet](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/PROOFS.md) | Planned |
@@ -46,11 +46,11 @@ checked commits, tests and tools. No result establishes end-to-end correctness.
 
 ### Verification highlights
 
-- **ARP** replay from phase zero requires the model to credit [three probe actions](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Acd.antt)
+- **ARP** replay from phase zero requires the model to credit [three probe actions](https://github.com/glebvmx/rattler-arp/blob/2cd720a140da9893985735153d4cb56f3517d16f/proofs/Acd.antt)
   before activation. The first announcement must wait at least 2 seconds
   after the last probe.
-- **IP** reassembles [up to 8,192 fragments in any order](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/specs/Transit.antt)
-  after a successful split under the [documented restrictions](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/README.md).
+- **IP** reassembles [up to 8,192 fragments in any order](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/specs/Transit.antt)
+  after a successful split under the [documented restrictions](https://github.com/glebvmx/rattler-ip/blob/92bffb065af1026c4607e86fec30a546a857e6f4/datagram/README.md).
   Each fragment must arrive once, unchanged.
 - **LZ4** strict mode requires [at least 5 final literals](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Strict.antt)
   and a last match starting at least 12 bytes before the output ends.
