@@ -1,6 +1,180 @@
-# Ecosystem survey, 28 December 2026
+# Ecosystem
 
-This is a static comparison with the [original snapshot](../UPSTREAM.md). Git tree IDs, documentation and GitHub Actions runs provide evidence about structure and automation. No external patch has been imported or executed. Different IDs can reflect documentation alone. Matching kernels do not guarantee identical elaboration, trust assumptions or proof acceptance.
+<!-- catalog:begin -->
+## Built with Rattler
+
+This catalogue follows the proof from a Rattle interface to an AnTT claim
+and the public record of its check. The [inventory](../ci/catalog/projects.tsv)
+covers all 17 public repositories owned by `glebvmx` on 30 December 2026.
+It includes forks. The nine entries below contain Rattle or AnTT code or
+identify a specific draft. Rattler itself is the toolchain. The other seven
+default trees contain no `.rt` or `.antt` source.
+
+**How to read the results.** A status describes the named property and
+revision. **Verified** requires a reported successful proof check.
+**Partially verified** means that only some obligations of the component
+are covered. **Tested** records observed cases. **Implemented** identifies
+code without a confirmed check here. **Planned** describes work absent
+from the default branch. A failed proof is recorded explicitly.
+
+The six projects with verified properties pin **control A**, the preserved
+[Anthropic Rattle build](../VERIFICATION.md) used by Rattler. This catalogue
+reviews their published results. It does not repeat their builds or
+attribute older results to changes in this fork. The trusted base includes
+the specifications and contracts, Rattle lowering, the AnTT elaborator,
+kernel, enabled native operations and cached inputs. Running the resulting
+program also relies on code generation and the runtime. See the
+[threat model](../rattle/docs/THREAT_MODEL.md). No entry establishes
+end-to-end correctness. Artifact counts, imported declarations and test
+cases are never counted as project theorems.
+
+### Networking
+
+#### [ARP](https://github.com/glebvmx/rattler-arp)
+
+[c5e98098](https://github.com/glebvmx/rattler-arp/commit/c5e980983a592821b922ec3b778fe01b0b53a673) · [CI](https://github.com/glebvmx/rattler-arp/actions/runs/52793009746) · [v0.5.0](https://github.com/glebvmx/rattler-arp/releases/tag/v0.5.0)
+
+**Verified** for the fixed Ethernet/IPv4 profile. The [28-byte codec](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/src/lib.rt)
+[round trip](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Codec.antt) assumes opcode 1 or 2, 48-bit MAC addresses
+and 32-bit IPv4 addresses. In a replay from phase zero,
+[address conflict detection](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Acd.antt) requires three credited probes,
+a wait of at least two seconds after the last probe and the first announcement
+before use. The host supplies time, jitter and polls and sends the packets.
+No sender authentication follows.
+
+**Partially verified** for variable-width profiles. The [profile proofs](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/proofs/Profiles.antt)
+bound accepted lengths to 12–1,028 bytes. The general round trip has test
+coverage only.
+The [ledger](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/PROOFS.md) records a source check at `a6eb9dd1` and rejection controls.
+CI confirms the separate stand result against the [artifact digests](https://github.com/glebvmx/rattler-arp/blob/c5e980983a592821b922ec3b778fe01b0b53a673/ci/stand/proofs.sha256).
+
+#### [IPv4 and IPv6](https://github.com/glebvmx/rattler-ip)
+
+[fe55380b](https://github.com/glebvmx/rattler-ip/commit/fe55380be45f61ec4c5cbd041c39cc03588526b9) · [CI](https://github.com/glebvmx/rattler-ip/actions/runs/52792457485) · [v0.4.0](https://github.com/glebvmx/rattler-ip/releases/tag/v0.4.0)
+
+**Verified** for [batch reassembly](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/src/lib.rt). On success,
+[exactly one fragment](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/proofs/Unique.antt) supplies each payload
+position. The [transit theorem](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/specs/Transit.antt) covers any
+permutation of up to 8,192 fragments from a successful split. Each must
+arrive once, unchanged, under the [shape, protocol and length conditions](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/datagram/README.md).
+For example, IPv6 requires a non-atomic Fragment immediately after the base
+header and excludes TCP, UDP and ICMPv6 on this path. The
+[proof record](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/PROOFS.md) and [stand digests](https://github.com/glebvmx/rattler-ip/blob/fe55380be45f61ec4c5cbd041c39cc03588526b9/ci/stand/proofs.sha256)
+support a separate stand status. Hosted CI covers portable checks.
+
+#### [Spanning Tree Protocol](https://github.com/glebvmx/rattler-stp)
+
+[20739460](https://github.com/glebvmx/rattler-stp/commit/207394605c802fb246bc57b45bcd65adeff94054) · [CI](https://github.com/glebvmx/rattler-stp/actions/runs/52796247052) · [v0.6.0](https://github.com/glebvmx/rattler-stp/releases/tag/v0.6.0)
+
+**Verified** for the [local port gate](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/timed/src/lib.rt). If a port is disabled
+or blocking at tick `s`, [both-waits](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/gate/proofs/Safety.antt) rules out
+forwarding before tick `s + 2d`. Every active Forward Delay
+must be at least `d`. Successful steps use monotone time, the previous
+returned state and the supplied role. This does not prove convergence or
+transient loop freedom. See the [proofs and finite-state experiments](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/PROOFS.md)
+and the [digests](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/ci/proofs.sha256) behind the stand status.
+A separate [static convergence theorem](https://github.com/glebvmx/rattler-stp/blob/207394605c802fb246bc57b45bcd65adeff94054/convergence/proofs/Network.antt)
+assumes graph certificates, reliable deliveries and no faults, restarts
+or timers. Correspondence of the implementation to those assumptions is
+tested. Hosted CI runs portable checks.
+
+#### [BGP policy](https://github.com/glebvmx/rattler-bgp)
+
+[90788a92](https://github.com/glebvmx/rattler-bgp/commit/90788a9294456b451a3af5954b04b24c59bfaaca) · [proof ledger](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/PROOFS.md) · [handoff](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/HANDOFF.md)
+
+**Planned** on the default branch. **Implemented** in a paused draft.
+The [diagnostic model](https://github.com/glebvmx/rattler-bgp/blob/c3cfa01b2451624dc56a1f16365d61aa816c00c4/specs/Lib.antt) at `c3cfa01b` failed on
+`mark_first`, blocking `mark_evaluation` and `no_otc_leak`. It trusted native
+natural numbers and cached imports. The [draft contracts](https://github.com/glebvmx/rattler-bgp/blob/478e934a4e6bceb9b0a3cd811efd23214e93099d/src/lib.rt)
+at `478e934a` have no passing verdict. Only the [Go reference](https://github.com/glebvmx/rattler-bgp/blob/478e934a4e6bceb9b0a3cd811efd23214e93099d/simulator/scenarios_test.go)
+has reported scenario tests. No default-branch CI run or published release
+was found.
+
+### Systems
+
+#### [Managed Ethernet switch](https://github.com/glebvmx/rattler-switch)
+
+[b5d37932](https://github.com/glebvmx/rattler-switch/commit/b5d379329d06bc7990e4825cfa312fc8d27d3194) · [CI](https://github.com/glebvmx/rattler-switch/actions/runs/52797914113) · [v0.1.0](https://github.com/glebvmx/rattler-switch/releases/tag/v0.1.0) at `f7437579`
+
+**Verified** for the [bridge pipeline](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/bridge/src/lib.rt). Every
+[eligible port](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/bridge/proofs/Pipeline.antt) appears exactly once in
+increasing ID order. Denial of a known unicast does not trigger flooding.
+This assumes reachable states, a single writer, valid Ethernet II input and
+supplied configuration and STP state. It says nothing about physical delivery.
+The [proof ledger](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/PROOFS.md) separates these claims from an
+[epoch model](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/model/src/Lib.antt) that trusts the native natural-number
+extension. The [stand record](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/evidence/README.md) at checkpoint `3f32bbb7` includes two rejection
+controls and 51,000 differential transitions across 1,000 seeds. These are
+historical tests. The reviewed head adds a [257-bucket index](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/fdb/specs/Index.antt).
+The [lookup proof](https://github.com/glebvmx/rattler-switch/blob/b5d379329d06bc7990e4825cfa312fc8d27d3194/fdb/proofs/Lib.antt) connects chain search to the
+first match in the ordered table, including collisions. Its separate stand
+status covers the indexed driver. Hosted CI checks the portable subset.
+
+#### [ACL engine](https://github.com/glebvmx/rattle-acl-engine)
+
+[3da20654](https://github.com/glebvmx/rattle-acl-engine/commit/3da2065494799f745b0a2b53fc3e252cce823a9a) · [CI](https://github.com/glebvmx/rattle-acl-engine/actions/runs/52791351908) · [v0.0.13](https://github.com/glebvmx/rattle-acl-engine/releases/tag/v0.0.13)
+
+**Verified** for valid certificates over normalized IPv4 TCP, UDP and ICMP.
+The [generated certificate](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/checks/proofs/Certificate.antt) uses [coverage](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/checks/proofs/Coverage.antt)
+over five policy lists to establish no unauthorized expansion, required
+access and isolation. A refutation needs a violating packet. The
+[verification guide](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/docs/verification.md) places JSON decoding, projection,
+tool invocation and reporting outside the proof. It does not establish
+kernel enforcement. The [128-rule example](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/docs/review-v0.0.13.md)
+exercises shadow analysis. Hosted CI checks Go, the CLI and archives.
+The release records the wider test run and the [offline proof requirement](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/docs/roadmap-v0.0.13.md).
+
+### Compression
+
+#### [Raw LZ4 blocks](https://github.com/glebvmx/rattle-rnd)
+
+[c7f364ca](https://github.com/glebvmx/rattle-rnd/commit/c7f364cad6d2a035d8598826878709864da002af) · [CI](https://github.com/glebvmx/rattle-rnd/actions/runs/52685787543) · [v0.1.7](https://github.com/glebvmx/rattle-rnd/releases/tag/v0.1.7) at `6f380435`
+
+**Verified** for the [decoder contracts](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/src/lib.rt) on return.
+[Strict soundness and completeness](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Trace.antt) link success to
+a complete parse with a valid ending. Strict success preserves the
+permissive output. With a match, the [ending rule](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Strict.antt)
+requires at least five terminal literals and the last match to start at
+least twelve bytes before the output end. The [window argument](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Window.antt)
+covers logical bytes, excluding unused tails. Frames, allocation and
+resource limits are outside the claim. See the [verification report](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/docs/VERIFICATION.md).
+CI checks the stand status against [retained digests](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/ci/stand/proofs.sha256).
+
+#### [Blood LZ4 comparison](https://github.com/glebvmx/blood-lz4)
+
+[a67d63c8](https://github.com/glebvmx/blood-lz4/commit/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7) · [CI](https://github.com/glebvmx/blood-lz4/actions/runs/52522416038) · [v0.1.2](https://github.com/glebvmx/blood-lz4/releases/tag/v0.1.2)
+
+**Tested** as a cross-language comparison. The [Rattle control](https://github.com/glebvmx/blood-lz4/blob/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7/bench/rattle/src/main.rt)
+uses `rattle-rnd` 0.1.5 with a [historical compiler package](https://github.com/glebvmx/blood-lz4/blob/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7/cmd/rattlesetup/main.go).
+Its [proof file](https://github.com/glebvmx/blood-lz4/blob/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7/bench/rattle/proofs/Lib.antt) only selects a tactic.
+The [differential record](https://github.com/glebvmx/blood-lz4/blob/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7/results/v0.1.2/differential.txt) reports
+2,423 fixtures and 1,235 control differences. The [Blood implementation](https://github.com/glebvmx/blood-lz4/blob/a67d63c8ddcc3800ba5642ac06f1a2a0830063f7/docs/blood.md)
+does not inherit the Rattle proofs. CI tests native code.
+
+### Tooling
+
+#### [Rattle package registry](https://github.com/glebvmx/rattle-registry)
+
+[987fd1ac](https://github.com/glebvmx/rattle-registry/commit/987fd1acf5a665304ed5096c8030ea111ecd7106) · [trust policy](https://github.com/glebvmx/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/TRUST.md)
+
+**Implemented** in this fork of the community Bazel registry. The
+[scanner](https://github.com/glebvmx/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/tools/scan/src/lib.rt) includes an [AnTT lemma](https://github.com/glebvmx/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/tools/scan/proofs/VerdictLaws.antt)
+relating an empty list of disallowed findings to membership in the allowlist.
+Detection heuristics, I/O and other implementations are outside that lemma.
+The [workflow](https://github.com/glebvmx/rattle-registry/blob/987fd1acf5a665304ed5096c8030ea111ecd7106/.github/workflows/proofs.yml) is source evidence only.
+No matching CI run or release was found in this fork. The registry snapshot
+does not establish current package availability.
+
+### Checking this catalogue
+
+Follow the [Go verification procedure](../ci/catalog/README.md). It checks
+the recorded public inventory, pinned paths, CI runs, stand statuses and
+release tags. A green run alone cannot establish what a proof covers.
+<!-- catalog:end -->
+
+## Ecosystem survey, 28 December 2026
+
+This is a static comparison with the [original snapshot](../UPSTREAM.md). Git tree IDs, documentation and GitHub Actions runs provide evidence about structure and automation. The original survey did not import or execute external patches. Different IDs can reflect documentation alone. Matching kernels do not guarantee identical elaboration, trust assumptions or proof acceptance.
 
 All five language repositories differ in the AnTT crates, compiler, bootstrap, logic and library trees, allowing for renamed paths in Rattlex. Test the pinned LZ4 and ACL sources before assuming source or ABI compatibility. CI counts below refer to the sampled commit.
 
