@@ -19,6 +19,7 @@ type change struct{ patch, tree string }
 
 var profile = []change{
 	{"01-recheck/candidate.patch", "d204d08ab6a7445d200cb21eb6484e2913d3d8b7"},
+	{"02-caches/graph/candidate.patch", "db59af3c5618ea92bcbd1ad249b59820d340cf0e"},
 }
 
 func git(dir string, input []byte, args ...string) (string, error) {

@@ -23,3 +23,7 @@ The issue is described in
 and [Guizo](https://github.com/guizo-lang/guizo/commit/a6142f3365d6c745ee6f7b9f1f8ddac4464c17d9).
 The patch modifies Apache-2.0 code by Anthropic PBC. See the root
 [license](../../LICENSE) and [notices](../../NOTICE).
+
+The [combined profile](../candidate/) uses a [separate graph-based
+patch](graph/) in place of the literal attribute experiment above.
+Do not apply both cache patches to the same tree.
