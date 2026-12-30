@@ -7,7 +7,7 @@ The [candidate profile](candidate/) lists the changes selected for combined veri
 | Area | Result on the isolated stand | Remaining work before adoption |
 |---|---|---|
 | [Proof listing comparison](01-recheck/) | Both producers must succeed even when their output matches. | Exercise the changed script with the complete dual-kernel workload. |
-| [Cache selection](02-caches/) | The candidate includes separate typing caches for arena and bump. | Derive cache ownership from the build graph before supporting other layouts. |
+| [Cache selection](02-caches/) | The candidate includes separate typing caches for arena and bump. | The [configured plan](02-caches/graph/) covers three programs. Review any new layout separately. |
 | [Copied proof inputs](03-proof-sources/) | The preflight rejects modified, missing and extra files. | Establish a complete input inventory and protect it through verdict. |
 | [AnTT reports](04-antt-report/) | The four fixtures distinguish acceptance, two types of refusal and an inconclusive limit. | Review any schema change against the pinned tool and its real reports. |
 | [Direct proof evidence](05-proof-coverage/) | The inventory distinguishes direct tests, conditional checks, cached results, exclusions and missing evidence. | Investigate uncovered labels and model transitive dependencies. |

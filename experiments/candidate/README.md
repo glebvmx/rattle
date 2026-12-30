@@ -1,6 +1,9 @@
 # Rattler candidate source
 
-This opt-in profile stages [RND-01](../01-recheck/) in a separate checkout. It leaves the fork's frozen source and original build path intact. No candidate executable is distributed.
+This opt-in profile stages the following changes in a separate checkout. It leaves the fork's frozen source and original build path intact. No candidate executable is distributed.
+
+1. [RND-01](../01-recheck/) checks both listing producers before comparing their output.
+2. [RND-02](../02-caches/graph/) requires a pinned plan from the configured verdict action.
 
 Use a trusted full checkout and a new directory on the isolated stand. Review the patch and the [expected Git tree](main.go) together. From the fork root, run
 
