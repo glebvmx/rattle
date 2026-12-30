@@ -5,9 +5,25 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
+
+func TestSelection(t *testing.T) {
+	dir, combined := selection([]string{"-rc2", "/fresh"})
+	if dir != "/fresh" || len(combined) != 10 || !slices.Equal(combined[:5], profile) || !slices.Equal(combined[5:], rc2) {
+		t.Fatal("expected the five RC1 steps followed by the five RC2 steps")
+	}
+	if dir, original := selection([]string{"/fresh"}); dir != "/fresh" || !slices.Equal(original, profile) {
+		t.Fatal("default selection changed")
+	}
+	for _, args := range [][]string{nil, {"-rc2"}, {"-rc2", "relative"}, {"-other", "/fresh"}, {"/fresh", "-rc2"}} {
+		if _, changes := selection(args); changes != nil {
+			t.Fatalf("accepted %q", args)
+		}
+	}
+}
 
 func TestStage(t *testing.T) {
 	dir := t.TempDir()

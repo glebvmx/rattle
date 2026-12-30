@@ -1,14 +1,15 @@
-# Internal compiler candidate 0.1.0-rc.1
+# Internal compiler bootstrap
 
 Use one private, operator-controlled workspace on the approved offline Linux
-amd64 stand. The two upstream controls are complete. This profile applies
-only to the changed candidate below. It provides no retry, release, upload,
+amd64 stand. Both upstream controls and RC1 have already been built.
+The procedure below selects RC2. It provides no retry, release, upload,
 or automatic acceptance. Keep the compiler and logs private.
 
 | Input | Git object |
 |---|---|
 | Detached upstream commit | `3237c1496bb7566637d2bacf51c67d8c984d4e56` |
-| Complete staged candidate tree | `38d89cfa37bd69625c386158ae068c137b0a6311` |
+| RC1 tree, retained only | `38d89cfa37bd69625c386158ae068c137b0a6311` |
+| RC2 tree, 0.1.0-rc.2 | `0910be818f0d294300395cfba2a0c40d577af4f7` |
 
 ## Before reserving the version
 
@@ -32,7 +33,7 @@ go test -count=1 main.go main_test.go
 go build -trimpath -ldflags "-X main.reviewed=$REV" -o "$WORK/boot" main.go
 cd "$WORK"
 sha256sum boot
-./boot inspect "$REV"
+./boot -rc2 inspect "$REV"
 ```
 
 Prepare a trusted disposable Debian root at `$WORK/sysroot` before inspection.
@@ -61,8 +62,8 @@ Check the effective cgroup limits separately.
 
 Review the inspection output, including the profile SHA, binary hash,
 transformed script hash and input pins. Once the candidate is approved,
-invoke `./boot start "$REV"` exactly once. It repeats preflight, then
-creates and syncs `audit/0.1.0-rc.1.start` and the parent directory before
+invoke `./boot -rc2 start "$REV"` exactly once. It repeats preflight, then
+creates and syncs `audit/0.1.0-rc.2.start` and the parent directory before
 any bootstrap work. The profile commit is supplied by the operator at
 build time and checked again at invocation. Authenticate that association
 through independent review of the checkout and supervisor digest.

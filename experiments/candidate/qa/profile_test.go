@@ -34,7 +34,10 @@ func TestProfile(t *testing.T) {
 	for _, f := range []string{"main.go", "main_test.go", "compiler.sha256"} {
 		run(repo, "cp", "ci/stand/"+f, driver)
 	}
-	run(root, "git", "apply", "--unidiff-zero", "--no-index", "--whitespace=error-all", filepath.Join(here, "candidate.patch"))
-	run(driver, "go", "test", "-count=1", "main.go", "main_test.go")
-	run(driver, "go", "vet", "main.go", "main_test.go")
+	// RC2 is an overlay on the already tested RC1 driver.
+	for _, patch := range []string{"candidate.patch", "rc2.patch"} {
+		run(root, "git", "apply", "--unidiff-zero", "--no-index", "--whitespace=error-all", filepath.Join(here, patch))
+		run(driver, "go", "test", "-count=1", "main.go", "main_test.go")
+		run(driver, "go", "vet", "main.go", "main_test.go")
+	}
 }

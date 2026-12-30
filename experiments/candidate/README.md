@@ -34,6 +34,28 @@ recorded snapshot and compiler digests. Do not accept a successful
 inventory check alone. Keep the original layout for older artifacts.
 This external check makes no change to the compiler or proof format.
 
+## Open Rattle integration, 0.1.0-rc.2
+
+The default command stages RC1 for inspection. To stage RC2, use
+`go run ./candidate -rc2 "$dst"` **instead** in the fresh checkout
+procedure above. It applies the five RC1 patches first and then these
+additional changes in order. The Git tree must be
+`0910be818f0d294300395cfba2a0c40d577af4f7`.
+
+| Step | Change | Verification focus |
+|---|---|---|
+| [RND-13](../13-includes/) | Token-based file discovery | AnTT comments, shebangs, configuration and renamed imports |
+| [RND-14](../14-fn-promotion/) | Function pointer promotion | Result lifetimes, static and higher-ranked parameters |
+| [RND-15](../15-specialization/) | Skip walks for prebuilt dependencies | Incremental vs fresh program behavior on export changes |
+| [RND-16](../16-subtract/) | O3 subtraction chains | Word arithmetic, negative IR case and executable output |
+| [RND-17](../17-guard-lets/) | Guard bindings after alternatives | Order, storage reuse, rejection and limits |
+
+Use the [RC2 bootstrap procedure](boot/) and [QA overlay](qa/). Require
+the original QA scope including both independent kernels, the caller
+and sealed-verdict checks described below, the positive and negative
+checks in each port, and LZ4 and ACL on the exact candidate. Preserve
+the results separately from those of A and RC1. Do not rebuild either.
+
 ## Internal candidate 0.1.0-rc.1
 
 The [bootstrap procedure](boot/) reserves a single private attempt on

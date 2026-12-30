@@ -20,3 +20,12 @@ The [candidate profile](candidate/) lists the changes selected for combined veri
 | [Control A measurements](12-bench/) | Retained LZ4 and ACL programs were timed with output checks. | Keep startup costs separate from algorithm benchmarks. |
 
 Run the Go tests on Linux from this directory with `GOPROXY=off GOTOOLCHAIN=local go test -count=1 ./...`. These tests do not run the full proof suite. See the individual notes for provenance, pinned inputs, diagnostics and limits. For a change to the live compiler or standard library, follow the [roadmap](../ROADMAP.md) and perform fresh verification of the changed inputs.
+
+## Open Rattle ports
+
+The [follow-up survey](../docs/ECOSYSTEM.md#open-rattle-follow-up-30-december-2026)
+records the pinned donor and selection. The [RC2 profile](candidate/)
+combines [include discovery](13-includes/), [function promotion](14-fn-promotion/),
+[specialization](15-specialization/), [O3 subtraction](16-subtract/) and
+[guard bindings](17-guard-lets/). Check those changes on the staged source
+tree before drawing conclusions about compiler behavior.
