@@ -1,6 +1,6 @@
 # From experiments to reviewed changes
 
-Keep [the baseline](../UPSTREAM.md) frozen. The [experiment notes](../experiments/) identify the sources, licenses, tested revisions and limits of each result. This proposal leaves the compiler, AnTT, standard library and package resolution unchanged.
+Keep [the baseline](../UPSTREAM.md) frozen. The [experiment notes](../experiments/) identify the sources, licenses, tested revisions and limits of each result. The [opt-in profile](../experiments/candidate/) stages selected changes outside the frozen tree. The default compiler, AnTT and package resolution remain unchanged.
 
 ## Adoption order
 
@@ -13,10 +13,10 @@ Keep the existing review and failure tests. Use the reports to choose which veri
 | [RND-04](../experiments/04-antt-report/) | Use AnTT reports for diagnostics. | Compare both commands, their exit codes and trust fields on the pinned tool. Treat exhausted limits as inconclusive. |
 | [RND-05](../experiments/05-proof-coverage/) | Use direct evidence to select targets for investigation. | Trace transitive dependencies separately. Keep exclusions, conditions and cached results visible. |
 | [RND-01](../experiments/01-recheck/) | Prioritize the failed-producer fix. Equal empty streams can conceal a failure. | Exercise the candidate in a full dual-kernel recheck and reject failed extraction even with identical output. |
-| [RND-02](../experiments/02-caches/) | Hold broader cache selection until ownership follows the Bazel graph. | Verify typing caches for sliced and unsliced targets, computed attributes and missing required logic. |
+| [RND-02](../experiments/02-caches/) | Use the configured verdict plan for three targets. Full replay includes the three additional test logic directories. | Verify typing caches for sliced and unsliced targets, computed attributes and missing required logic. |
 | [RND-03](../experiments/03-proof-sources/) | Require a pinned, sealed copy for the supported tracked program. | Review the original pairing and both digests. Require separate format review for any native migration. |
 | [RND-07](../experiments/07-from-mut/) | Evaluate the one-element borrow contract first among library candidates. | Check additional owner types and dependent callers. Reject a false final owner value. |
-| [RND-08](../experiments/08-as-mut-slice/) | Defer mutable view contracts until partial views are covered. | Test custom implementations, forwarding, dynamic dispatch and false claims about unchanged elements. |
+| [RND-08](../experiments/08-as-mut-slice/) | Exercise partial views and dynamic receivers with each proposed compiler. | Test custom implementations, forwarding, dynamic dispatch and false claims about unchanged elements. |
 | [RND-09](../experiments/09-fill-with/) | Evaluate generator ordering separately. | Check all callers of the moved predicate and generated API. Reject swapped results and preserve termination assumptions. |
 
 Use [one PR per candidate](../CONTRIBUTING.md#review-and-merge). Record the original failure, changed assumptions and a nearby negative case. Before adoption, require separate approval for protected paths and [fresh verification](../VERIFICATION.md#required-checks) of changed inputs, including both [pinned consumers](../VERIFICATION.md#compatibility). Keep the original control artifacts for comparison.

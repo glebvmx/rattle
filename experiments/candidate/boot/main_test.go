@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: Apache-2.0
+package main
+
+import (
+	"bytes"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestInvocation(t *testing.T) {
+	rev := strings.Repeat("1", 40)
+	for _, mode := range []string{"inspect", "start"} {
+		if !valid([]string{mode, rev}, rev) {
+			t.Fatal(mode)
+		}
+	}
+	for _, args := range [][]string{nil, {"inspect"}, {"resume", rev}, {"start", base}, {"start", rev, "given"}} {
+		if valid(args, rev) {
+			t.Fatalf("accepted %q", args)
+		}
+	}
+	for _, bad := range []string{"", base, tree, rev[:39], strings.Repeat("0", 40), strings.Repeat("z", 40)} {
+		if valid([]string{"start", bad}, bad) {
+			t.Fatalf("accepted revision %q", bad)
+		}
+	}
+}
+
+func TestEntryPoint(t *testing.T) {
+	dir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for {
+		path := filepath.Join(dir, "rattle/bootstrap.sh")
+		if _, err := os.Stat(path); err == nil {
+			break
+		}
+		if dir == filepath.Dir(dir) {
+			t.Fatal("test from a full checkout")
+		}
+		dir = filepath.Dir(dir)
+	}
+	buf, err := os.ReadFile(filepath.Join(dir, "rattle/bootstrap.sh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := string(buf)
+	script, err := adapt(original)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(script, reuse) != 1 || strings.Replace(script, reuse, call, 1) != original ||
+		strings.Contains(script, "build_antt ") || !strings.Contains(script, "require_same_crates build/cargo/antt/Cargo.lock") ||
+		!strings.Contains(script, "diff --recursive --brief build/stage4 build/stage5") {
+		t.Fatal("unexpected bootstrap adaptation")
+	}
+	if _, err := adapt(original + "\n"); err == nil {
+		t.Fatal("accepted modified bootstrap")
+	}
+	for _, s := range []string{namespace, preflight, script} {
+		cmd := exec.Command("/bin/bash", "-n", "-c", s)
+		cmd.Env = []string{"LC_ALL=C"}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+	}
+}
+
+func TestReservation(t *testing.T) {
+	file := filepath.Join(t.TempDir(), version+".start")
+	result := make(chan error, 2)
+	for i := 0; i < 2; i++ {
+		go func() { result <- record(file, "once\n") }()
+	}
+	a, b := <-result, <-result
+	if !(a == nil && errors.Is(b, os.ErrExist) || b == nil && errors.Is(a, os.ErrExist)) {
+		t.Fatalf("reservations: %v, %v", a, b)
+	}
+	if got, err := os.ReadFile(file); err != nil || string(got) != "once\n" {
+		t.Fatal("bad guard")
+	}
+}
+
+func TestStaged(t *testing.T) {
+	root := t.TempDir()
+	write := func(name, data string) {
+		t.Helper()
+		if err := os.WriteFile(filepath.Join(root, name), []byte(data), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	git := func(args ...string) string {
+		t.Helper()
+		cmd := exec.Command("/usr/bin/git", args...)
+		cmd.Dir = root
+		cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C", "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null",
+			"GIT_AUTHOR_NAME=fixture", "GIT_AUTHOR_EMAIL=fixture@example.invalid",
+			"GIT_COMMITTER_NAME=fixture", "GIT_COMMITTER_EMAIL=fixture@example.invalid"}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	git("init", "-q", "--object-format=sha1")
+	if err := os.Mkdir(root+"/rattle", 0755); err != nil {
+		t.Fatal(err)
+	}
+	write("rattle/.gitignore", "/build\n/ignored\n")
+	write("rattle/input", "initial")
+	git("add", "rattle")
+	parent := git("write-tree")
+	head := git("commit-tree", parent, "-m", "fixture")
+	git("checkout", "-q", "--detach", head)
+	write("rattle/input", "candidate")
+	git("add", "rattle")
+	id := git("write-tree")
+	index, err := os.ReadFile(root + "/.git/index")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := staged(root, head, id, false); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(root + "/.git/index"); err != nil || !bytes.Equal(got, index) {
+		t.Fatal("inspection changed the real index")
+	}
+	if err := staged(root, head, parent, false); err == nil {
+		t.Fatal("accepted wrong staged tree")
+	}
+	git("update-index", "--assume-unchanged", "rattle/input")
+	write("rattle/input", "tampering")
+	if err := staged(root, head, id, false); err == nil {
+		t.Fatal("accepted hidden edit")
+	}
+	write("rattle/input", "candidate")
+	write("rattle/ignored", "stale")
+	if err := staged(root, head, id, false); err == nil {
+		t.Fatal("accepted ignored file")
+	}
+	if err := os.Remove(root + "/rattle/ignored"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(root+"/rattle/build", 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := staged(root, head, id, false); err == nil {
+		t.Fatal("accepted preexisting output")
+	}
+	write("rattle/build/result", "out")
+	if err := staged(root, head, id, true); err != nil {
+		t.Fatal(err)
+	}
+	write("rattle/extra", "unexpected")
+	if err := staged(root, head, id, true); err == nil {
+		t.Fatal("accepted extra output")
+	}
+}

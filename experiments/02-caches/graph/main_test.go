@@ -195,6 +195,24 @@ func TestReplay(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	// A terminal LF is part of the canonical name, even if it would
+	// disappear from the output of a shell command substitution.
+	for _, dir := range []string{want[len(want)-1], bin} {
+		if err := os.Rename(dir, dir+"\n"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(dir+"\n", dir); err != nil {
+			t.Fatal(err)
+		}
+		check(verified, "")
+		if err := os.Remove(dir); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Rename(dir+"\n", dir); err != nil {
+			t.Fatal(err)
+		}
+		check(verified, strings.Join(want, "\n")+"\n")
+	}
 	library := filepath.Join(bin, "library")
 	if err := os.Rename(library, library+"-other"); err != nil {
 		t.Fatal(err)
