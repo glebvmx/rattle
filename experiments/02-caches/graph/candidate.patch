@@ -26,7 +26,7 @@
 +set -euo pipefail
 +cd "$(dirname "$0")/../.."
 +export LC_ALL=C
-+bin=$(realpath -e -- "${BIN:-bazel-bin}")
++IFS= read -r -d '' bin < <(realpath -ez -- "${BIN:-bazel-bin}")
 +case "${1:-}" in
 +  compiler/cli/verified) pin=9f38543f1c10c09b07ff5d5a5dd0680da4ddbe26627a817ace3cb1222441771f ;;
 +  tests/programs/boxes) pin=bc2d9b6e06d19b9dfbc181bf940f52d580108c1e1a75db1072238b7c90d7f018 ;;
@@ -49,7 +49,7 @@
 +paths=()
 +for entry in "${entries[@]}"; do
 +  dir="$bin/$entry"
-+  physical=$(realpath -e -- "$dir")
++  IFS= read -r -d '' physical < <(realpath -ez -- "$dir")
 +  [[ -d $dir && $physical == "$dir" ]] || { echo "error: invalid cache $entry" >&2; exit 1; }
 +  paths+=("$dir")
 +done

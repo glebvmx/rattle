@@ -12,10 +12,10 @@ The [candidate profile](candidate/) lists the changes selected for combined veri
 | [AnTT reports](04-antt-report/) | The four fixtures distinguish acceptance, two types of refusal and an inconclusive limit. | Review any schema change against the pinned tool and its real reports. |
 | [Direct proof evidence](05-proof-coverage/) | The inventory distinguishes direct tests, conditional checks, cached results, exclusions and missing evidence. | Investigate uncovered labels and model transitive dependencies. |
 | [Trusted base review](06-trusted-base/) | CI checks for an explicit soundness argument on relevant PRs. | Independent review evaluates the argument on the exact head. |
-| [Single-element borrow](07-from-mut/) | The owner recovers the written value. A false value fails. | Exercise other owner types and dependent contracts. |
-| [Mutable slice view](08-as-mut-slice/) | The caller can recover the changed array. A false final view fails. | Test custom partial views and additional forwarding implementations. |
-| [Ordered generation](09-fill-with/) | The ordered result passes. Swapping two results fails. | Verify other callers of the moved predicate and generated API. |
-| [Recheck failures](10-recheck-failures/) | The driver fails closed for ten simulated faults. | Preserve the real kernel checks alongside these simulations. |
+| [Single-element borrow](07-from-mut/) | The owner recovers the written value. A false value fails. | [Additional owners](07-from-mut/dependents/) passed on A. Repeat with the candidate compiler. |
+| [Mutable slice view](08-as-mut-slice/) | The caller can recover the changed array. A false final view fails. | [Partial and dynamic views](08-as-mut-slice/views/) passed on A. Recheck callers with the candidate compiler. |
+| [Ordered generation](09-fill-with/) | The ordered result passes. Swapping two results fails. | Both predicate paths passed on A. Retain the [caller checks](09-fill-with/CALLERS.md) for the candidate. |
+| [Recheck failures](10-recheck-failures/) | Both drivers reject ten simulated failures. The candidate also rejects two failed extractions that the original accepted. | Preserve the real kernel checks alongside these simulations. |
 | [Missing plus diagnostic](11-compiler-fix/) | An isolated renderer probe fails on the original and passes with the one-line candidate. | Verify a separately approved compiler end to end before adoption. |
 | [Control A measurements](12-bench/) | Retained LZ4 and ACL programs were timed with output checks. | Keep startup costs separate from algorithm benchmarks. |
 

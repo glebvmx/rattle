@@ -33,3 +33,22 @@ For the supported tracked program and core logic, require the
 recorded snapshot and compiler digests. Do not accept a successful
 inventory check alone. Keep the original layout for older artifacts.
 This external check makes no change to the compiler or proof format.
+
+## Internal candidate 0.1.0-rc.1
+
+The [bootstrap procedure](boot/) reserves a single private attempt on
+`38d89cfa37bd69625c386158ae068c137b0a6311`. The binary inputs change
+because the standard library sources participate in the compiler
+[source hash](../../rattle/bootstrap/steps.sh). The replay scripts and
+the external copied-proof check alone do not justify a new build.
+
+After a successful bootstrap, record the compiler digest independently.
+Use the [QA procedure](qa/) with that digest. Recheck the six additional
+caller targets and all ten deliberately invalid claims with the same
+compiler. Exercise the sealed verdict on a newly produced tracked proof.
+
+Treat the [pinned consumers](../../VERIFICATION.md#compatibility)
+separately. A policy pinned to A can refuse the new source or executable
+before reaching the tests. Record the refusal, keep the pin and leave
+that gate open. A direct library test cannot replace consumer acceptance.
+Do not publish a binary or change the default compiler.
