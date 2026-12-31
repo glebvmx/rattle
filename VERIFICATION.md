@@ -45,6 +45,11 @@ The native CLI sample used the upstream fixture gate's nat, char and string exte
 
 ## CI scope
 
+The [library matrix](experiments/18-regression/CONSUMERS.md) records an
+additional offline experiment on A and RC2. It uses newer consumer
+revisions than the required LZ4 and ACL baselines. Keep the baseline
+attestations tied to their original inputs.
+
 The [stand procedure](ci/stand/README.md) covers the fork's pinned compiler. GitHub Actions checks its manifest and Go driver on every baseline run. The heavy tests run separately on an isolated stand. Check the compiler digest and the logs of each suite before attributing any result to the fork compiler.
 
 The [workflow](.github/workflows/baseline.yml) checks ancestry and rejects edits to the original implementation, proofs, bootstrap, skills and license files. Every push and pull request requires all three regression checks on the exact SHA. The final Baseline integrity job fails if any required result is missing. The [operator procedure](ci/stand/README.md#attesting-the-frozen-inputs) describes the evidence and trust boundaries.

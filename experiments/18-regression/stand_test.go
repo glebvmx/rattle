@@ -6,9 +6,6 @@ package regression
 
 import (
 	"context"
-	"crypto/sha256"
-	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,17 +25,8 @@ func pinned(t *testing.T, env, name, want string) string {
 		t.Fatalf("set %s to an absolute directory", env)
 	}
 	path := filepath.Join(root, name)
-	f, err := os.Open(path)
-	if err != nil {
+	if err := verifyPin(path, want); err != nil {
 		t.Fatal(err)
-	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		t.Fatal(err)
-	}
-	if got := fmt.Sprintf("%x", h.Sum(nil)); got != want {
-		t.Fatalf("%s: got %s, want %s", path, got, want)
 	}
 	return path
 }

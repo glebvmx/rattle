@@ -69,3 +69,10 @@ The test compares the installed and Bazel-selected compiler bytes against
 the pinned executable. These examples exercise Linux x86-64 calling
 conventions and data layout. They do not establish general ABI stability,
 proof compatibility, consumer acceptance or performance.
+
+## Library consumers
+
+The [consumer matrix](CONSUMERS.md) exercises six independent source
+trees and six release archives. Each release has a separate client
+module. The [test cases and pins](matrix_test.go) are checked by the
+public Go suite. Building them requires the isolated stand.
