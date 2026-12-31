@@ -124,7 +124,7 @@ On 31 December 2026 the second host checked the 91 signed Debian descriptors and
 
 **Debian descriptors.** Both keyring versions accepted 79 descriptors. Only the trixie set accepted `iproute2` and `libcap-ng`. Only the sid set accepted `curl` and `krb5`. Neither accepted `debianutils`, `file`, `grep`, `libzstd`, `nghttp2`, `perl`, `python3.13` or `rtmpdump`.
 
-**Upstream archives.** Of the 12 cases rejected with the packaged keys, ten had identical key files in the newer sid packaging. The two changed files for `mawk` and `p11-kit` still failed the binding check. In the separate GNU sample, `libidn2` passed only with the GNU keyring. `gnutls28` and `ncurses` passed only with their packaged keys. Keep these outcomes separate. Eleven archives had no accepted signature in the checks performed.
+**Upstream archives.** Of the 12 cases rejected with the packaged keys, ten had identical key files in the newer sid packaging. For `mawk` and `p11-kit`, `sqv` reported expired keys with the original files and no binding at signing time with the updated files. In the separate GNU sample, `libidn2` passed only with the GNU keyring. `gnutls28` and `ncurses` passed only with their packaged keys. Keep these outcomes separate. Eleven archives had no accepted signature in the checks performed.
 
 ### Reproduce the signature checks
 
