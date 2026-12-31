@@ -45,7 +45,9 @@ The [Cargo lock](../../antt/Cargo.lock) accounts for all 21 registry
 crates. The license column for crates comes from their Cargo metadata.
 The vendored tree has 1,204 files. Keep the local allocator replacement
 and lock checks in the [bootstrap steps](../../rattle/bootstrap/steps.sh).
-The Rust channel file pins the six installer archives. Check the Rust
+The [tool inventory](NOTICES.md#tool-distributions) covers selected
+notices from Rust, Go, Bazel and its embedded JDK. The Rust channel
+file pins the six installer archives. Check the Rust
 copyright inventories and component notices, including Cargo's
 third-party notices. Review Go's LICENSE, PATENTS and bundled code and
 Bazel's embedded JDK notices separately.

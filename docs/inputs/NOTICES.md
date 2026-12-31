@@ -41,8 +41,32 @@ inputs=docs/inputs
 
 The pipeline reproduced the inventory generated with Python's tar reader. Two negative checks used disposable copies. Changing one expected member hash caused the comparison to fail. Replacing the `rules_kotlin` tarball also failed, even though it contributes no rows to the inventory.
 
+## Tool distributions
+
+On 31 December 2026 the second maintainer host checked 21 public files against [artifacts.tsv](artifacts.tsv). These included the Rust channel manifest and 20 distributions. The [tool notice inventory](tool-notices.tsv) records 216 member paths with 67 distinct SHA-256 values. It keeps identical files in different distributions separate.
+
+| Distributions | Paths | Coverage |
+| --- | ---: | --- |
+| Bazel 9.3.1 | 8 | Three outer files and five in `A-server.jar`. The search also covered `jrt-fs.jar`. |
+| JDK inside Bazel | 64 | The JDK `release` file reports 25.0.2. The index includes all 62 files under `embedded_tools/jdk/legal/` across 14 modules, plus `ASSEMBLY_EXCEPTION` and `DISCLAIMER` at the JDK root. |
+| Rust | 107 | 37 in six installer archives, 35 in six Bazel archives and 35 in six additional [cache observations](README.md#bazel-cache-coverage). The additional archives do not establish which components the build used. |
+| Go 1.27.5 | 37 | 21 LICENSE, 15 PATENTS and one AUTHORS file. |
+
+### Check the tool inventory offline
+
+1. Select the `tool` and `rust-*` rows from the artifact table. Store the original bytes by SHA-256 and verify all 21 hashes before reading archive contents. Match the six installer and six Bazel URLs and hashes to the 2026-08-15 Rust channel manifest. The 15 and 20 August rustfmt XZ archives share a filename. Substituting the earlier file for the later one failed the digest check.
+2. Read the tarballs and the Bazel executable as archives without installing or executing them. Read both JARs inside Bazel as ZIP files. Match the last path component against the following case-insensitive expression. Also include files below `/licenses/` in tarballs and the JDK files described above.
+
+   ```text
+   ^(license|licence|copyright|copying|notice|authors|patents|unlicense|disclaimer|assembly_exception)([-.].+)?$
+   ```
+
+3. Exclude the compiled class `A-server.jar!/com/google/devtools/build/lib/packages/License.class`. Join the first three fields of each inventory row to the artifact table. The `area` column distinguishes the outer Bazel ZIP, JDK, nested JAR, Rust and Go. Split nested paths at `!/` to read the inner member. Compare the uncompressed byte count and SHA-256 for each path, preserving case and archive prefixes.
+
+Python archive readers found 217 candidates. A second read with GNU tar and Info-ZIP reproduced all 217 member hashes before the class exclusion. This second check used the original path list. It verifies the selected bytes and cannot detect omissions in the selection rule.
+
 ## What remains to review
 
 - **File selection.** The exact, case-sensitive names in the command define the scan. It does not search source headers, generated files or alternate filenames. In particular, `rules_kotlin` 1.9.6 yielded no matching member. Its root `BUILD.bazel` (SHA-256 `f904ee212af2cdf99d5c910f0c8de22da21ca7c9770c0d54f449b2a6d8d7d82b`) carries an Apache 2.0 header. This observation covers that file alone. Keep the module and registry patches flagged for review.
 - **Debian.** A separate comparison of all 170 [copyright references](debian.tsv) against the extracted package root matched every resolved package path and file hash. The 139 paths contained 91 distinct byte sequences. Check shared license references and source availability separately.
-- **Other inputs.** This scan excludes tool distributions, the embedded JDK, consumer snapshots and generated repository contents. Review their bundled notices and corresponding sources before making any redistribution decision. No dependency bytes are included here. An external reproduction and redistribution review remain [open](../../ROADMAP.md#public-independent-verification).
+- **Other inputs.** The inventories exclude consumer snapshots and generated repository contents. Check source headers, alternative filenames, corresponding sources and the notices required for the components actually shipped. No dependency bytes are included here. An external reproduction and redistribution review remain [open](../../ROADMAP.md#public-independent-verification).
