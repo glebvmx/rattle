@@ -11,12 +11,18 @@ Verify the archive against a separately trusted SHA-256 before extracting
 it into an empty directory on Linux. From the extracted package root run
 
 ```sh
-bash verify.sh src
-(cd src && sha256sum -c --strict --quiet ../NOTICES.sha256)
+bash restore.sh ../src
 ```
 
+Use a new sibling directory. The payload contains three extra modification
+notices in recheck.sh, moves/expected.txt and patterns.stderr. The script
+checks the notices and restores the exact reviewed bytes in the local
+copy, leaving the distributed files intact. Discard an incomplete copy
+on failure. Use the original package with notices for redistribution.
+Paths below use src for this restored directory.
+
 Expect `0910be818f0d294300395cfba2a0c40d577af4f7`. Verification uses Git,
-Bash and GNU coreutils/findutils, requires temporary space for Git objects
+Bash and GNU coreutils, sed and findutils, requires temporary space for Git objects
 and works offline without repository history. Keep symlinks intact.
 ORIGIN pins the full fork commit and upstream identity. SOURCES.txt lists
 Git modes, objects and paths. Consult the selected compiler's
@@ -36,7 +42,7 @@ plan digest and isolation checks before handing it to replay.
 each affected file relative to Anthropic commit
 `3237c1496bb7566637d2bacf51c67d8c984d4e56`. A marks additions and
 M marks modifications. Preserve this record with the source, including
-the byte-exact diagnostic and trace fixtures. All ten patches in
+the diagnostic and trace fixtures. All ten patches in
 `experiments/` at the recorded fork commit are under Apache-2.0.
 
 | Patch | Change | Origin or reference |
@@ -74,6 +80,11 @@ copyright filenames. Inline references remain part of the sources.
 | antt/mathlib | Translated and original material. Retain LICENSE, NOTICE.md, third_party headers, bibliography notices and author lists including grh-lean. |
 | x86-model | Preserve the individual x86, x86-user and x86-run NOTICE files and third_party terms for the models, constants and test support. |
 | Artwork and samples | Retain the original AnTT diagrams, ray tracer renderings and zlib plots with their source documentation. The fork logo and site assets are excluded. |
+
+Three original ELF examples (`echo`, `hello`, `threads`) are preserved
+as data in `x86-model/x86-user/examples` alongside their assembly
+sources. Neither recovery nor verification runs them. Do not execute
+them on the host.
 
 ## Evidence and limits
 

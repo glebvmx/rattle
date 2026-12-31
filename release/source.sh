@@ -31,15 +31,23 @@ git -C "$stage" ls-tree -r "$tree" >"$pkg/SOURCES.txt"
 (
   cd "$pkg/src"
   find . \( -type f -o -type l \) \( -iname 'license*' -o -iname 'licence*' -o -iname 'copyright' \
-    -o -iname 'copying' -o -iname 'notice' -o -iname 'notice*.md' -o -iname '*.notice' -o -iname 'attribution*' \) \
+    -o -iname 'authors' -o -iname 'unlicense' -o -iname 'copying' -o -iname 'notice' -o -iname 'notice*.md' -o -iname '*.notice' -o -iname 'attribution*' \) \
     -print0 | sort -z | xargs -0 sha256sum
 ) >"$pkg/NOTICES.sha256"
-cp release/{RELEASE.md,verify.sh} "$pkg/"
+# Carry modification notices even on the exact-output fixtures. Only the local
+# restored tree loses these transport lines, so replay sees the reviewed bytes.
+mv "$pkg/src" "$pkg/payload"
+notice='# Modified by Rattler from Anthropic Rattle. See CHANGES.tsv.'
+sed -i "2i$notice" "$pkg/payload/rattle/bootstrap/recheck/recheck.sh"
+sed -i "1i$notice" "$pkg/payload/rattle/tests/dialect/moves/expected.txt" \
+  "$pkg/payload/rattle/tests/errors/patterns.stderr"
+cp release/{RELEASE.md,verify.sh,restore.sh} "$pkg/"
 cp experiments/02-caches/graph/main.go "$pkg/cache-plan.go"
 cp experiments/13-includes/NOTICE "$pkg/NOTICE.open-rattle"
 for notice in experiments/1[4-7]-*/NOTICE; do cmp "$notice" "$pkg/NOTICE.open-rattle"; done
 # Pin the fork metadata as well as the staged sources.
 printf 'fork=%s\nupstream=%s\nsource_tree=%s\n' "$REV" "$base" "$tree" >"$pkg/ORIGIN"
+bash "$pkg/restore.sh" "$tmp/restored"
 file=$name-source.tar.gz
 tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner --mtime=@0 \
     --mode='u+rwX,go+rX,go-w' -C "$tmp" -cf - "$name" | gzip -n >"$tmp/$file"

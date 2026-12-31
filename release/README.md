@@ -2,8 +2,8 @@
 
 The proposed v0.1.0 tag identifies a reviewed fork commit. Its automatic
 Git snapshot contains the preserved compiler. The separate source archive
-provides the [applied profile](../experiments/candidate/README.md) under
-`src/`. See the [release notes and distribution inventory](RELEASE.md).
+provides the [applied profile](../experiments/candidate/README.md) with three
+reversible modification notices in `payload/`. Run `restore.sh` before use. See the [release notes and distribution inventory](RELEASE.md).
 Keep the fork relationship, original ref and [recovery assets](../RECOVERY.md).
 
 ## Prepare once
@@ -39,16 +39,17 @@ recorded fork revision. Disable network access after obtaining the inputs.
 set -euo pipefail
 test "$(git rev-parse HEAD)" = "$REV"
 printf '%s  %s\n' "$PIN" "$ARCHIVE" | sha256sum --strict -c -
+EMPTY=$(realpath -m -- "$EMPTY")
 mkdir "$EMPTY"
 tar -xzf "$ARCHIVE" -C "$EMPTY" --no-same-owner
 pkg=$EMPTY/rattler-0.1.0
 grep -Fx "fork=$REV" "$pkg/ORIGIN"
+cmp release/restore.sh "$pkg/restore.sh"
 cmp release/verify.sh "$pkg/verify.sh"
 cmp release/RELEASE.md "$pkg/RELEASE.md"
 cmp experiments/02-caches/graph/main.go "$pkg/cache-plan.go"
 cmp experiments/13-includes/NOTICE "$pkg/NOTICE.open-rattle"
-(cd "$pkg/src" && sha256sum --strict --quiet -c ../NOTICES.sha256)
-archive_tree=$(bash release/verify.sh "$pkg/src")
+archive_tree=$(bash "$pkg/restore.sh" "$EMPTY/src")
 dst=$EMPTY/checkout
 git clone --no-local --no-checkout . "$dst"
 git -C "$dst" checkout --detach 3237c1496bb7566637d2bacf51c67d8c984d4e56
@@ -78,5 +79,6 @@ digest. Never move an existing tag or silently replace an asset.
 
 The [input inventory](../docs/inputs/README.md) records unresolved
 redistribution questions for external build caches. Exclude them, all
-private attestations and executables. Public source recovery leaves
+private attestations and compiler binaries. Preserve the three upstream
+x86 example executables as fixtures alongside their assembly sources. Public source recovery leaves
 independent compilation and machine-to-machine comparison open.
