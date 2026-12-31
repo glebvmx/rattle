@@ -24,7 +24,8 @@ See the [public resolution record](PUBLIC.md) for the tested subset and remainin
   executable names, including aliases, on the reference host.
 - [Bazel notices](bazel-notices.tsv) indexes the license files in the
   extracted module roots. The text markers describe the observed files.
-  They say nothing about nested or generated content. The rules_kotlin
+  The [archive notice check](NOTICES.md) adds nested files and crate
+  notices with an offline comparison procedure. The rules_kotlin
   1.9.6 root had no LICENSE file. Review that release and the seven
   registry patches separately before distribution.
 - [File groups](groups.tsv) accounts for every manifest entry. Each
