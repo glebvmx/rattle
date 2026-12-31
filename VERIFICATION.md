@@ -17,6 +17,8 @@ For negative tests, pair a known valid example with a false statement, broken po
 
 ## Compatibility
 
+Run the [A and RC2 compatibility tests](experiments/18-regression/#backward-compatibility) in isolation for the checkout commands and native examples. Check the pinned consumers separately.
+
 - [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/cf87893c62ecd02e38afd547baee3639db9272f0) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
 - [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
 
@@ -42,6 +44,11 @@ In a disconnected Debian 13 user space, the upstream stack runner passed in 161.
 The native CLI sample used the upstream fixture gate's nat, char and string extensions. There were 49 successful cases, 40 expected diagnostic rejections, two undetermined implicit cases and two expected resource limits. The last two categories are separate from proof rejections. See the [control A evidence](ci/stand/README.md#attesting-the-frozen-inputs) for later tests and the scoped backend recheck. Independent VM reproducibility remains open.
 
 ## CI scope
+
+The [library matrix](experiments/18-regression/CONSUMERS.md) records an
+additional offline experiment on A and RC2. It uses newer consumer
+revisions than the required LZ4 and ACL baselines. Keep the baseline
+attestations tied to their original inputs.
 
 The [stand procedure](ci/stand/README.md) covers the fork's pinned compiler. GitHub Actions checks its manifest and Go driver on every baseline run. The heavy tests run separately on an isolated stand. Check the compiler digest and the logs of each suite before attributing any result to the fork compiler.
 
