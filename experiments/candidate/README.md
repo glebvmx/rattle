@@ -50,7 +50,9 @@ additional changes in order. The Git tree must be
 | [RND-16](../16-subtract/) | O3 subtraction chains | Word arithmetic, negative IR case and executable output |
 | [RND-17](../17-guard-lets/) | Guard bindings after alternatives | Order, storage reuse, rejection and limits |
 
-Use the [RC2 bootstrap procedure](boot/) and [QA overlay](qa/). Require
+The [RC2 verification report](RC2.md) records the completed bootstrap,
+the private consumer profiles and the limits of the evidence. The
+[bootstrap procedure](boot/) and [QA overlay](qa/) describe the run. Require
 the original QA scope including both independent kernels, the caller
 and sealed-verdict checks described below, the positive and negative
 checks in each port, and LZ4 and ACL on the exact candidate. Preserve
