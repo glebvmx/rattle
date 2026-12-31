@@ -31,7 +31,6 @@ Rattle contracts and AnTT proofs specify which packets a switch may send
 and which blocks a decoder may accept. Six projects below report verified
 properties using the preserved Anthropic Rattle compiler (control A).
 A seventh checks the same STP theorem in standalone AnTT and Lean 4.
-The BGP draft failed its proof check.
 
 | Project | Domain | Verified properties | Status |
 | --- | --- | --- | --- |
@@ -42,7 +41,6 @@ The BGP draft failed its proof check.
 | [Switch](https://github.com/glebvmx/rattler-switch) | Bridge | [One copy per eligible port](https://github.com/glebvmx/rattler-switch/blob/38358e2b5da18d66b04d6acbf65b1c9848c04977/bridge/proofs/Pipeline.antt) | Verified |
 | [ACL](https://github.com/glebvmx/rattle-acl-engine) | Policy | [Policy coverage](https://github.com/glebvmx/rattle-acl-engine/blob/3da2065494799f745b0a2b53fc3e252cce823a9a/checks/proofs/Coverage.antt) | Verified |
 | [LZ4](https://github.com/glebvmx/rattle-rnd) | Codec | [Strict block endings](https://github.com/glebvmx/rattle-rnd/blob/c7f364cad6d2a035d8598826878709864da002af/specs/Trace.antt) | Verified |
-| [BGP](https://github.com/glebvmx/rattler-bgp) | Policy | [None yet](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/PROOFS.md) | Planned |
 
 **Verified** applies only to the linked property. See the
 [full catalogue](docs/ECOSYSTEM.md#built-with-rattler) for assumptions,
@@ -105,11 +103,11 @@ This checks eight files against the manifest in the checkout. For an independent
 To build a compiler from source, read the [requirements and limitations](BUILD.md#building-outside-the-project) and the [upstream bootstrap instructions](rattle/README.md#building-from-source). Once `rattle/build/rattle` exists, try either command from the repository root.
 
 ```sh
-./bin/rattle --help
 ./bin/rattler --help
+./bin/rattle --help
 ```
 
-`rattle` is the primary command. `rattler` is a relative symlink to the same executable. Keep symlinks intact when copying the checkout.
+`rattler` is the primary command in the fork checkout. Add the checkout's `bin` directory to your `PATH` to run it by name. The compatibility symlink `rattle` points to `rattler`. Both run the same `rattle/build/rattle` executable, whose built-in help still says `rattle`. Preserve both relative links when copying the checkout.
 
 ## FAQ
 

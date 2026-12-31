@@ -34,6 +34,21 @@ See the [ecosystem comparison and backlog](docs/ECOSYSTEM.md). See the [adoption
 
 Keep `main` stable. Integrate topic branches through `develop` and promote reviewed snapshots to `main`. The baseline source paths are frozen for this milestone. Require CI on the exact head and resolve review threads before merging. The maintainer records the independent review result against that revision. A status entered by the maintainer is not a separate GitHub approval. Withhold it on failed or incomplete required regressions.
 
+## Compiler development
+
+Use the [preserved compiler and RC2](experiments/candidate/RC2.md) for fast regression checks. Keep results for each compiler separate. A new candidate needs its own [verification evidence](VERIFICATION.md), including proof checks and both consumers.
+
+| Priority | Item | Acceptance criteria |
+|---|---|---|
+| P0 | RATTLER-06 · Command names | Use `rattler` as the primary command in the fork checkout. Keep `rattle` as a relative link to it and check both links in CI. |
+| P0 | [RATTLER-07](experiments/18-regression/) · Compiler regressions | Run pinned A and RC2 in isolation. Cover positive and negative diagnostics, guard bindings and interpreted results without a bootstrap. |
+| P0 | [RATTLER-08](experiments/18-regression/#backward-compatibility) · Backward compatibility | Compare both command names and old programs on both compilers. Check output, exit codes, diagnostics and a native ABI example. Document any intentional differences. Run the [source and package matrix](experiments/18-regression/CONSUMERS.md) on both profiles. |
+| P1 | [RATTLER-03](#first-compiler-fix) · Missing plus | Check the proposed wording on a separately approved candidate. |
+| P1 | RATTLER-09 · Selective Bazel tests | Select affected configured targets and run them with their dependencies. Distinguish analysis from executed tests. |
+| P1 | RATTLER-10 · Incremental performance | Investigate the [343 µs paired slowdown](experiments/candidate/AUDIT.md#incremental-specialization) with the same edits, alternating order and fresh builds as controls. |
+| P1 | RATTLER-11 · Proof coverage | Trace the [seven library dependencies](docs/ADOPTION.md#what-the-retained-proof-suite-covers) without a linked direct pass before proposing new theorems. |
+| P2 | RATTLER-12 · Further ports | Evaluate [other forks](docs/ECOSYSTEM.md) one change at a time, with provenance, licensing, rejection cases and compatibility evidence. |
+
 ## Backlog
 
 The following items are proposals. They do not authorize another bootstrap of the preserved version, changes to protected paths or the publication of binaries. The [project plan](docs/ctx/project.yaml) also records RATTLER-01 through RATTLER-04.
