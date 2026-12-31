@@ -44,7 +44,7 @@ The following items are proposals. They do not authorize another bootstrap of th
 
 ### Public independent verification
 
-**RATTLER-02.** The [inventory](docs/inputs/) and [public resolution record](docs/inputs/PUBLIC.md) identify source pins, the consumer lock, licensing evidence and the cache preparation steps. Complete the review of redistribution conditions and reconstruct the OS from signed indexes.
+**RATTLER-02.** The [inventory](docs/inputs/) and [public resolution record](docs/inputs/PUBLIC.md) identify source pins, the consumer lock, licensing evidence and the cache preparation steps. A [second host](docs/inputs/PUBLIC.md#second-host-recovery) verified all 170 packages against signed indexes, ran public checks in an isolated root and recovered v0.1.0 offline. Complete the redistribution review and document the remaining host dependencies for a full OS reconstruction.
 
 Have an external reviewer start from a clean public checkout with no project credentials. Record which source, offline, dual-kernel, negative and consumer checks can be repeated, which inputs remain unavailable and how results differ. Publish a sanitized record. Keep maintainer attestations and private executables out of this path. See [current limits](BUILD.md#building-outside-the-project).
 
