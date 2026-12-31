@@ -18,6 +18,54 @@ SHA-256, target list and client body. These are dated selections. STP,
 Switch and LZ4 have distinct source and release revisions. Review each
 update against the publisher's source and release separately.
 
+## Recorded run
+
+The [tested driver](https://github.com/glebvmx/rattler/tree/50652c1d3a79a99937b92a1385098ba2b9c5fc8b/experiments/18-regression)
+ran on 31 December 2026 UTC in a fresh, disconnected Linux x86-64 guest
+with 6 vCPUs, 48 GiB of RAM, an 80 GiB root disk, Go 1.27.5 and Bazel 9.3.1.
+The input image was identical to attempt 4. Only the guest disk capacity
+changed. The full `TestConsumers` run passed in 907.54 seconds.
+
+| Result | A | RC2 |
+|---|---:|---:|
+| Source library targets | 36/36 | 36/36 |
+| Published library entry points | 6/6 | 6/6 |
+| Fresh client modules compiled against those entry points | 6/6 | 6/6 |
+| LZ4 decoder tests executed | 1/1 | 1/1 |
+| LZ4 migration proof targets built | 1/1 | 1/1 |
+
+The [output table](outputs.tsv) records one interface and one object
+digest per target. Each compiler has 36 source, six package and six
+client rows. The client label is local to its repository's test module.
+Package labels use the module names declared by those clients.
+
+* All 94 pairs of digests captured before attempt 4 stopped matched the
+  corresponding pairs in this run. These are same-host observations.
+* Within each compiler, five of six source entry points matched their
+  packaged counterparts for both files. Switch differed. The
+  [source revision](https://github.com/glebvmx/rattler-switch/blob/a5383bb13274c3e40dfbdfea77b8f4fa2404b382/bridge/src/lib.rt#L218)
+  adds bridge operations including `flush_commands` beyond release v0.1.11.
+* Across compilers, all 36 source interfaces and all 36 source objects
+  differed in bytes. Each consumer used its own profile's compiler and
+  dependencies throughout. No test exchanged intermediates between
+  profiles or measured general ABI compatibility.
+
+### LZ4 migration evidence
+
+Both builds of `//migration:proofs` succeeded. These are SHA-256 digests
+of the resulting `bazel-bin/migration/compat.*` files.
+
+| Compiler | Output | SHA-256 |
+|---|---|---|
+| A | `contracts` | `f2597f19ddbf153dbc28d807793d1376befd55557e01665054cb0f253f50be82` |
+| A | `theorem` | `4ea08b8805671dd0c89f7f68ef8fcf98890429e1c4aa3f30a9ebb8948261dcdf` |
+| RC2 | `contracts` | `a1bf6f0ad4e027a7e1553a31f6a6fb40a39287c22d6edbcdade9047d035c9992` |
+| RC2 | `theorem` | `4696093a7efe548c09c94040ea1e67aae8f6022257d6ef5349e4540b1be9103d` |
+
+The selected proof target checks the migration model. No independent
+dual-kernel replay or full proof run for all six libraries was performed
+as part of this experiment.
+
 ## What runs
 
 * **Source** checks out each full Git tree with a temporary index. It
@@ -53,7 +101,8 @@ and the full consumer proof suites separate.
 
 Use a trusted preparation host and a disposable Linux x86-64 VM without
 network access or credentials. Provision Git, GNU tar, diffutils, coreutils,
-Bazel 9.3.1, Go and a C toolchain. Start with the [native setup](README.md#native-programs-and-c-abi)
+Bazel 9.3.1, Go and a C toolchain. Allow 80 GiB of guest disk for the
+OS, compiler trees, Bazel action cache and proof outputs. Start with the [native setup](README.md#native-programs-and-c-abi)
 and the same six compiler and core pins. Preserve the sibling AnTT tree.
 Do not bootstrap a compiler to fill a missing input.
 
@@ -123,13 +172,14 @@ are disabled and lockfile changes fail. The default public Go suite checks
 the inventory shape and rejection of missing, altered and empty files
 without needing private executables.
 
-## Earlier runs
+## Setup experiments
 
 | Attempt | Evidence | Outcome |
 |---|---|---|
 | 1 | [Checkout](https://github.com/glebvmx/rattler/tree/2fb34c0914155c6b0a4514b81f1b94e686847625), exploratory shell driver | All 12 source builds stopped before code generation. Ten stopped on a missing registry descriptor. In both LZ4 cases, exporting the module omitted the lock and test trees. |
 | 2 | [First Go driver](https://github.com/glebvmx/rattler/tree/ff270a23aa1afade4e2bba3f0b4a952a7a235583/experiments/18-regression) | The full Git trees and portable cache resolved the earlier input errors. Seven cases failed to copy the compiler from an external module under the sandbox's private `/tmp`. Stopped during the eighth case. |
-| 3 | Same Go driver, `TMPDIR=/work/tmp` | A generated all 36 source outputs. Stopped during decode to replace the direct package checks with actual downstream clients and reject empty artifacts. No complete matrix result. |
+| 3 | Same Go driver, `TMPDIR=/work/tmp` | A generated code for all 36 source targets. Stopped during decode to replace the direct package checks with actual downstream clients and reject empty artifacts. No complete matrix result. |
+| 4 | [Client checks](https://github.com/glebvmx/rattler/tree/50652c1d3a79a99937b92a1385098ba2b9c5fc8b/experiments/18-regression), 16 GiB guest disk | Generated code for 72 source targets across both compilers and 11 client results. The disk filled during the standard library proof for A's LZ4 decoder. Migration could not start successfully. Stopped during RC2 decode. No execution or proof pass. |
 
 The first run used the 240-payload Rattle cache. Of 198 consumer registry
 entries, only `bazel_registry.json` was absent. Its pinned SHA-256 is
