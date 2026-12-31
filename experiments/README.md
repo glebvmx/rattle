@@ -4,6 +4,10 @@ The experiments below were evaluated against [the preserved source](../UPSTREAM.
 
 The [candidate profile](candidate/) lists the changes selected for combined verification and stages them in a separate checkout. Keep its results separate from control A.
 
+The [retained regression suite](18-regression/) exercises both compilers.
+See the [six-library experiment](18-regression/CONSUMERS.md) for source
+builds, downstream package clients, execution and proof checks.
+
 | Area | Result on the isolated stand | Remaining work before adoption |
 |---|---|---|
 | [Proof listing comparison](01-recheck/) | Both producers must succeed even when their output matches. | Exercise the changed script with the complete dual-kernel workload. |
