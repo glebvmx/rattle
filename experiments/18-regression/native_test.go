@@ -52,8 +52,16 @@ func TestNativeCompatibility(t *testing.T) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), 15*time.Minute)
 			defer cancel()
+			outputRoot := t.TempDir()
+			// Bazel seals tree artifacts such as core.theorem.cache.
+			// Restore directory access before TempDir removes this sandbox.
+			t.Cleanup(func() {
+				if err := allowRemoval(outputRoot); err != nil {
+					t.Error(err)
+				}
+			})
 			cmd := exec.CommandContext(ctx, "bazel", "--batch", "--nosystem_rc", "--nohome_rc",
-				"--output_user_root="+t.TempDir(), "test", "--define", "checked=off",
+				"--output_user_root="+outputRoot, "test", "--define", "checked=off",
 				"--lockfile_mode=error", "--repository_disable_download", "--repository_cache="+cache,
 				"--jobs=6", "--nocache_test_results", "--noshow_progress",
 				"//tests/first_programs/bank:bank_test",
