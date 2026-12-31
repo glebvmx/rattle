@@ -41,7 +41,7 @@ Use the [preserved compiler and RC2](experiments/candidate/RC2.md) for fast regr
 | Priority | Item | Acceptance criteria |
 |---|---|---|
 | P0 | RATTLER-06 · Command names | Use `rattler` as the primary command in the fork checkout. Keep `rattle` as a relative link to it and check both links in CI. |
-| P0 | RATTLER-07 · Compiler regressions | Run pinned A and RC2 in isolation. Cover positive and negative diagnostics, guard bindings and interpreted results without a bootstrap. |
+| P0 | [RATTLER-07](experiments/18-regression/) · Compiler regressions | Run pinned A and RC2 in isolation. Cover positive and negative diagnostics, guard bindings and interpreted results without a bootstrap. |
 | P0 | RATTLER-08 · Backward compatibility | Compare both command names and old programs on both compilers. Check output, exit codes, diagnostics and a native ABI example. Document any intentional differences. |
 | P1 | [RATTLER-03](#first-compiler-fix) · Missing plus | Check the proposed wording on a separately approved candidate. |
 | P1 | RATTLER-09 · Selective Bazel tests | Select affected configured targets and run them with their dependencies. Distinguish analysis from executed tests. |
