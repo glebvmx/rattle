@@ -155,6 +155,37 @@ In the table, `pinned` uses trixie keyrings for descriptors and the package's ow
 
 Failures distinguish a missing key, expiry, a rejected SHA-1 certification (`sha1-policy`) and an unavailable binding at signing time (`binding`). A failure alone does not establish tampering. The packaged keys share Debian's trust chain with the archives. These observations do not independently establish every publisher's identity, upload authorization or later revocation status.
 
+### Additional publisher keys
+
+On 31 December 2026 the second host verified one more descriptor, `debianutils` 5.23.2, with Debian's dedicated service key. Across all checks **84 of 91 descriptors** passed at least once, up from 83 across the two original keyring sets. Seven remain unresolved (`file`, `grep`, `libzstd`, `nghttp2`, `perl`, `python3.13` and `rtmpdump`). The detached archive count remains **20 of 31**. These totals combine different key sources. No single keyring achieved them.
+
+The [direct lookups](direct-keys.tsv) cover the 12 descriptors that failed with at least one original set and three selected upstream signatures. Join on `source` and `kind` in the [original results](debian-signatures.tsv). A lookup fingerprint can identify a signing subkey. A dash for `key_sha256` means the lookup returned no certificate (`unavailable`), so there was no signature test with that source. The table excludes the separate service and historical checks below.
+
+- **Descriptors.** Query the [Debian key server](https://keyring.debian.org/) at `/pks/lookup?op=get&search=0x<FINGERPRINT>` over HTTPS. Keep the single ASCII public key block including both armor lines and the final LF. Seven of ten distinct queries returned keys covering nine descriptors. Only `curl` and `krb5` passed, both already accepted with sid. Four checks failed on SHA-1 policy and three on binding.
+- **Archives.** For `mawk`, use the RSA 3072 key from [Thomas Dickey's directory](https://invisible-island.net/public/). For `e2fsprogs` and `libcap2`, read `keys/D36F769BC11804F0.asc` and `keys/29EE848AE2CCF3F4.asc` respectively from the [kernel.org key repository](https://korg.docs.kernel.org/pgpkeys.html) at `3ee0f11d7ab7879fdb342a370bcb78a13a095bf1`. The first two checks failed on binding and the last on SHA-1 policy.
+
+For each returned file, match the SHA-256 of the armored bytes and require a single primary fingerprint matching the lookup. Use that file alone with the original signed input and the [same offline verifier and policy](#reproduce-the-signature-checks). A matching fingerprint constrains which key was tested. It cannot establish ownership by itself.
+
+### Debian tag2upload
+
+The ordinary lookup for `debianutils` returned no key. [Debian tag2upload](https://wiki.debian.org/tag2upload/) publishes fingerprint `374D8CE4DB96E9CBD4C0972A606D084E4683C079` separately. Match each `debian-tag2upload-keyring` package to the [signed indexes above](#key-sources-and-limits) and extract only `./usr/share/keyrings/debian-tag2upload.pgp` without installing it.
+
+| Suite and version | Package SHA-256 | Extracted keyring SHA-256 |
+| --- | --- | --- |
+| trixie 1.1 | `d9e3ffbdb9048c05f4f6934428040b66da39bce504023c4a85d577e3ba1c14c5` | `a626651f5d60730c6e18902b45ef7249040770f9b3d426969fab22d0609a02ce` |
+| sid 1.3 | `81c426f2f48bbb11735c8fab8629837c3d8e282d107c3f70e397586fbee34828` | `33a5b57ea4d47d5d3a327fb573eebd4f7e2c4ed635c2f5cc2269a969010892d6` |
+
+1. Both versions accepted the [pinned descriptor](debian-sources.tsv) with `sqv --keyring "$service" --output "$clear" --cleartext "$dsc"`. They returned the same fingerprint and identical cleartext. Read the upload tag object and signing fingerprint from `Git-Tag-Info`, and the archive tag name and commit from `Dgit`.
+2. From `https://git.dgit.debian.org/debianutils`, read each annotated tag with `git cat-file tag "$oid"`. Split before the single `-----BEGIN PGP SIGNATURE-----` line, keeping the preceding LF with the data. Verify the trailing signature over those exact bytes with `sqv --signature-file "$sig"`, the corresponding keyring arguments and the data file.
+3. Both original Debian keyring sets accepted upload tag `debian/5.23.2` (object `bce389da2af3d12520ccfb17a11f8275c864ee41`, commit `b999bb0969471d302f1db85e58f17dcb64f274c2`). The signing subkey `F5E7199AEF5E5C67E555873F740D68888365D289` matched the descriptor and mapped to primary `B3131A451DBFDF7CA05B4197054BBB9F7D806442`. Both service keyrings accepted `archive/debian/5.23.2` (object `7544012537963a0ac612945720ba6d3ddd0dae4b`, commit `3d9771c5b744d982f81ffed910008671f54fbec1`).
+4. Both commits had tree `ed37665d1b58d66dbbb1511dbe5e3a1d5722d771`. Check the size and SHA-256 of `debianutils_5.23.2.tar.xz` against the verified descriptor. Skip directories and strip the `work/` prefix. All 66 unique regular file paths, content hashes and executable flags matched Git, including seven executables. The comparison excludes ownership, timestamps and byte-for-byte archive regeneration.
+
+### Historical key limits
+
+The Bookworm `debian-keyring` 2022.12.24 linked the `grep` lookup subkey to primary `A2FD948D3153DC841A3E6C8922AFD1C0DAC8BC06`. In that snapshot the primary expired on 14 May 2023, before the signature's stated date of 4 January 2024. The host verified the 11 July 2026 Bookworm `InRelease` (SHA-256 `77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa`), its amd64 Packages index (`515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f`) and the package (`d7a415d181dfff22b6bad62d493181cc38dbde484d4c50de92c065b58d4a4071`).
+
+None of the Bookworm, trixie or sid sets authenticated the [Debian keyring repository](https://keyring.debian.org/keyring-workflow.html) tags `2023.12.24` for `grep` or `2018.06.04` for `rtmpdump`. Keys from those tags were excluded from descriptor verification. These checks leave the historical validity of the signatures open.
+
 ## What remains to review
 
 - **File selection.** The exact, case-sensitive names in the command define the scan. It does not search source headers, generated files or alternate filenames. In particular, `rules_kotlin` 1.9.6 yielded no matching member. Its root `BUILD.bazel` (SHA-256 `f904ee212af2cdf99d5c910f0c8de22da21ca7c9770c0d54f449b2a6d8d7d82b`) carries an Apache 2.0 header. This observation covers that file alone. Keep the module and registry patches flagged for review.
