@@ -19,6 +19,6 @@ For tracked symlinks, the checker reads the target from Git and rejects cycles, 
 
 ## External audit
 
-After independently reviewing the revision and outgoing URLs, run `go run ci/docs/main.go -external` from a credential-free environment outside GitHub Actions. This optional command checks public HTTPS pages on github.com, rattle.onle.gs and releases.bazel.build without redirects or credentials. It prints the result, HTTP status and URL, one row per distinct request. Exit status is nonzero if any check does not pass.
+After independently reviewing the revision and outgoing URLs, run `go run ci/docs/main.go -external` from a credential-free environment outside GitHub Actions. This optional command checks public HTTPS pages on github.com, rattle.onle.gs and releases.bazel.build without redirects or credentials. It also checks the three exact links in [Tool publisher signatures](../../docs/inputs/PUBLIC.md#tool-publisher-signatures). Other paths and query strings on those publisher sites remain outside the audit. It prints the result, HTTP status and URL, one row per distinct request. Exit status is nonzero if any check does not pass.
 
 HTTP 404 and 410 mean the page was unavailable to the public client. Preserve documented historical evidence, including the [Guizo run](../../docs/ECOSYSTEM.md), and investigate before editing. Quota responses, network errors, unreviewed hosts and inconclusive HTTP responses are reported separately. They cannot establish that a resource disappeared.
