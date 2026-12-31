@@ -48,6 +48,6 @@ Have an external reviewer start from a clean public checkout with no project cre
 - Compare a source tag with a self-contained source archive. Explain how to obtain the selected compiler sources from the frozen tree and patches. Specify the version, checksums, provenance, dependencies and verification records. Exclude compiler binaries and private infrastructure. Document what an external user can reproduce from the proposed contents alone.
 - Keep the GitHub fork relationship through the first stable release. Revisit the decision only as a separate proposal after that milestone. Before any migration, review “Detaching a fork” in GitHub Docs and establish how to retain commit IDs, review history, protected refs, CI, Pages and the preservation release. Keep the original attribution in either case.
 
-Close this item with a reviewed distribution manifest, a proposed release procedure, a recovery test and a list of unresolved blockers. Publication and repository migration require separate decisions.
+See the [source packaging and recovery procedure](release/README.md). Close this item with a reviewed distribution manifest, a proposed release procedure, a recovery test and a list of unresolved blockers. Publication and repository migration require separate decisions.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.

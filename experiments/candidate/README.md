@@ -76,3 +76,5 @@ separately. A policy pinned to A can refuse the new source or executable
 before reaching the tests. Record the refusal, keep the pin and leave
 that gate open. A direct library test cannot replace consumer acceptance.
 Do not publish a binary or change the default compiler.
+
+See the [RC2 audit](AUDIT.md) for the variance argument, additional boundary tests and timing analysis.
