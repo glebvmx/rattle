@@ -122,6 +122,23 @@ To compare with the [historical group](groups.tsv), start with the 248 lowercase
 
 Only the `rules_rust` metadata digest differed. Omitting the appended `"0.76.3"` entry (including the preceding comma, LF and eight spaces) in memory reproduced the historical digest `49569d733617f652f10bf62597c905b00cdcc92ba00892ab846c8d0803beb520`. Using that single prior digest in the calculation reproduced the `bazel-cache/content_addressable` group hash. The locked version stayed at 0.74.0. This comparison neither populated a combined cache nor ran Bazel for either consumer.
 
+### Resolve both consumers offline
+
+Keep the **entire upstream tree** and the **empty identity markers** when moving a Bazel repository cache. The Rattle-only checker verifies payloads. A pass there does not establish that a consumer can use them.
+
+On 31 December 2026 the second host tested the [pinned consumers](README.md#consumer-locks) with Bazel 9.3.1 and the [offline flags](#inputs-and-controls). Each command started with a separate copy of the 248 payloads, an empty home and output root, loopback only and downloads disabled. No extracted repositories or mutable registry metadata were supplied.
+
+| Starting state | LZ4 | ACL |
+| --- | --- | --- |
+| Only the upstream `rattle/` subtree, no markers | Query and fetch stopped at `rules_cc` | Same failure |
+| Same subtree plus 15 markers from the public Rattle fetch | Query matched all 39 labels by sorted digest. Fetch stopped at `lz4_v014_source`. | Query matched all 15 labels by sorted digest. Fetch failed on the missing AnTT library. |
+| Full upstream tree, 15 markers, verified compatibility archive in a separate `--distdir` for LZ4 only | Fetch found 18 targets and Bazel created a sixteenth marker. | Fetch found 6 targets. |
+| Full upstream tree, 16 markers, no `--distdir` | Fetch found 18 targets. | Fetch found 6 targets. |
+
+To repeat the final check, preserve `rattle/antt/lib` and `rattle/antt/port` as links into the sibling `antt/` tree. Supply each verified payload at `$CACHE/repos/content_addressable/sha256/<digest>/file` together with any Bazel-generated `id-*` files in that directory. If starting with the 15 Rattle markers, place the pinned `rattle_lz4_block-0.1.4.tar.gz` in an otherwise empty directory and add `--distdir="$directory"` to the offline LZ4 fetch. Carry forward only the resulting content-addressed directory into fresh caches. Preserve marker names and locations. An empty file's SHA-256 alone cannot identify its association.
+
+Both final caches retained all 248 payload hashes and the same 16 empty marker paths. The module declarations and locks stayed unchanged. Each successful fetch reported zero build actions. This shows that these inputs sufficed for resolution on this host. It does not establish a minimal set, execute the consumer programs or verify their proofs.
+
 ### Tool publisher signatures
 
 On 31 December 2026 the second host verified detached OpenPGP signatures for 20 distributions in [artifacts.tsv](artifacts.tsv). It fetched the signatures separately and checked the original public downloads offline with GnuPG 2.4.7. The Rust channel manifest had passed a separate signature check earlier. It is outside this count.
