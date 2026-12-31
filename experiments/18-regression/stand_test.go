@@ -109,15 +109,9 @@ func diagnostic(t *testing.T, binary, source, message, location string) result {
 	return r
 }
 
-func TestCompiler(t *testing.T) {
-	missing := read(t, "../11-compiler-fix/missing.rt")
-	valid := strings.Replace(missing, "A B", "A + B", 1)
+func TestGuards(t *testing.T) {
 	for _, c := range compilers(t) {
 		t.Run(c.name, func(t *testing.T) {
-			diagnostic(t, c.binary, missing, "expected another token", "input.rt:3:11")
-			diagnostic(t, c.binary, valid, "", "")
-			diagnostic(t, c.binary, strings.Replace(valid, "B>", "B", 1), "expected `>`", "input.rt:3:17")
-
 			guard := func(file, message string, opts ...string) {
 				t.Helper()
 				dir := t.TempDir()

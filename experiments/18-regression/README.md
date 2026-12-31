@@ -28,3 +28,44 @@ zero when interpreted. It must still reject the fixture at limit one.
 
 These are selected compiler cases. Retain the [full verification requirements](../../VERIFICATION.md)
 for every new candidate.
+
+## Backward compatibility
+
+The stand suite recreates the two checkout links in temporary directories
+over each pinned binary. It compares exit codes, stdout and stderr for help
+and all three bounds examples with Control A. The valid case requires a
+nonempty interface, and errors must leave no interface. These tests cover
+CLI behavior. Cross-version interchange of compiler artifacts and proof
+caches remains outside their scope.
+
+### Native programs and C ABI
+
+Use a separate disposable offline VM with Bazel 9.3.1, the prepared
+[repository cache](../../BUILD.md), a C toolchain and 48 GiB RAM. Use
+trusted inputs only. The test runs unproved native code. Start with a
+clean environment and the same four directories as above.
+
+Set `SOURCE_GIT_DIR` to an absolute Git directory containing both the
+[original tree](../../UPSTREAM.md) and the [staged RC2 tree](../candidate/).
+The checkout used to stage RC2 has both objects after `git write-tree`.
+Use `BAZEL_REPO_CACHE` for an absolute writable copy of the pinned cache.
+From the fork checkout root run
+
+```sh
+cd experiments
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off
+go test -count=1 -v -timeout=40m -tags=stand,nativeabi ./18-regression
+```
+
+Each profile uses its own temporary Git index, worktree and Bazel output
+root. Downloads are disabled, the module lock is enforced and cached test
+results are disabled. Check all three outcomes for each compiler.
+
+* [Bank](../../rattle/tests/first_programs/bank/) checks the original program's output.
+* [Transparent structs](../../rattle/tests/ffi/transparent/) pass a mixed record to C and back by value.
+* [Values](../../rattle/tests/ffi/values/) exercises register and stack arguments, return values and callbacks.
+
+The test compares the installed and Bazel-selected compiler bytes against
+the pinned executable. These examples exercise Linux x86-64 calling
+conventions and data layout. They do not establish general ABI stability,
+proof compatibility, consumer acceptance or performance.
