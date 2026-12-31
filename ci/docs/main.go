@@ -422,6 +422,25 @@ func classify(status int, header http.Header) string {
 	}
 }
 
+func reviewedURL(target string) bool {
+	// Only these pages have been reviewed on the publisher sites.
+	switch target {
+	case "https://forge.rust-lang.org/infra/other-installation-methods.html",
+		"https://bazel.build/install/ubuntu",
+		"https://www.google.com/linuxrepositories/":
+		return true
+	}
+	u, err := url.Parse(target)
+	if err != nil || u.Scheme != "https" || u.User != nil {
+		return false
+	}
+	switch u.Host {
+	case "github.com", "rattle.onle.gs", "releases.bazel.build":
+		return true
+	}
+	return false
+}
+
 // Run only by hand on reviewed URLs. Do not follow redirects or attach
 // credentials. An unavailable public page is not proof of a missing Git object.
 func probe(links map[string]bool) bool {
@@ -437,10 +456,8 @@ func probe(links map[string]bool) bool {
 	sort.Strings(targets)
 	ok := true
 	for _, target := range targets {
-		u, _ := url.Parse(target)
 		status, result := 0, "unreviewed-host"
-		switch u.Host {
-		case "github.com", "rattle.onle.gs", "releases.bazel.build":
+		if reviewedURL(target) {
 			result = "network-error"
 			if r, err := client.Get(target); err == nil {
 				status, result = r.StatusCode, classify(r.StatusCode, r.Header)
