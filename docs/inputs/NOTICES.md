@@ -157,7 +157,7 @@ Failures distinguish a missing key, expiry, a rejected SHA-1 certification (`sha
 
 ### Additional publisher keys
 
-On 31 December 2026 the second host verified one more descriptor, `debianutils` 5.23.2, with Debian's dedicated service key. Across all checks **84 of 91 descriptors** passed at least once, up from 83 across the two original keyring sets. Seven remain unresolved (`file`, `grep`, `libzstd`, `nghttp2`, `perl`, `python3.13` and `rtmpdump`). The detached archive count remains **20 of 31**. These totals combine different key sources. No single keyring achieved them.
+On 31 December 2026 the second host verified two more descriptors beyond the 83 accepted across the two original keyring sets. [Debian's service key](#debian-tag2upload) accounted for `debianutils` 5.23.2 and a [dated keyring](#dated-debian-indexes) for `grep` 3.11-4. Across all checks **85 of 91 descriptors** passed at least once. Six remain unresolved (`file`, `libzstd`, `nghttp2`, `perl`, `python3.13` and `rtmpdump`). The detached archive count remains **20 of 31**. These totals combine different key sources. No single keyring achieved them.
 
 The [direct lookups](direct-keys.tsv) cover the 12 descriptors that failed with at least one original set and three selected upstream signatures. Join on `source` and `kind` in the [original results](debian-signatures.tsv). A lookup fingerprint can identify a signing subkey. A dash for `key_sha256` means the lookup returned no certificate (`unavailable`), so there was no signature test with that source. The table excludes the separate service and historical checks below.
 
@@ -184,7 +184,29 @@ The ordinary lookup for `debianutils` returned no key. [Debian tag2upload](https
 
 The Bookworm `debian-keyring` 2022.12.24 linked the `grep` lookup subkey to primary `A2FD948D3153DC841A3E6C8922AFD1C0DAC8BC06`. In that snapshot the primary expired on 14 May 2023, before the signature's stated date of 4 January 2024. The host verified the 11 July 2026 Bookworm `InRelease` (SHA-256 `77737fa4b34f2693e982cc9ee35736816c35a7778fc2d326cc1bbf5b301fe1aa`), its amd64 Packages index (`515e692f2c4121c6fcec444ef100cc18f79a991910615f3a88c8b7becfc94d2f`) and the package (`d7a415d181dfff22b6bad62d493181cc38dbde484d4c50de92c065b58d4a4071`).
 
-None of the Bookworm, trixie or sid sets authenticated the [Debian keyring repository](https://keyring.debian.org/keyring-workflow.html) tags `2023.12.24` for `grep` or `2018.06.04` for `rtmpdump`. Keys from those tags were excluded from descriptor verification. These checks leave the historical validity of the signatures open.
+None of the Bookworm, trixie or sid sets authenticated the [Debian keyring repository](https://keyring.debian.org/keyring-workflow.html) tags `2023.12.24` for `grep` or `2018.06.04` for `rtmpdump`. Keys from those tags were excluded from descriptor verification.
+
+### Dated Debian indexes
+
+The second host obtained keyring packages through [Debian Snapshot](https://snapshot.debian.org/), independently of the Git tags. The signed indexes below had **expired** by the time of the check. They provide historical evidence only. The host did not configure them as APT sources, change the clock or relax signature policy.
+
+| Signed sid record | `grep` 3.11-4 | `file` 1:5.46-5 |
+| --- | --- | --- |
+| Snapshot request (UTC) | `20240105T000000Z` | `20250412T000000Z` |
+| InRelease date / valid until (UTC) | 4 / 11 January 2024 | 11 / 18 April 2025 |
+| InRelease SHA-256 | `d526492bbb94fb23bc2377d801f37d22b386b597240658558fd65fabd2a514de` | `8a0f01380cde6246bdb52d3aa1ad9ebaa59d441ca7e48a4f3e13bbd88e4fb3ed` |
+| main/binary-amd64/Packages.xz SHA-256 | `ac903d13f3fcacf89e018a70282417df5150c2fa4d26d75b64f14aaeb28558c7` | `74c8f556971b6817e5da515925a2a768b361f686c17cd0629d2127e128a7a1d8` |
+| main/source/Sources.xz SHA-256 | `77ab97eef420e9af9e9980cf275ad8b2e20f0c4b095571e2918af9e63f88386c` | `bdc7378ab0a0031c70890563264ea3aaedef11e569d20dfdee91ae4034841089` |
+| debian-keyring version | 2023.12.24 | 2025.03.23 |
+| Package SHA-256 | `066707c5d8aa102f0a4a74767469ef90f48046d1fafa6ec22eb0d49329f89c94` | `083e84be328f2445771580aa7ab904c1b52e18cde02bfc7f9952d2aaac434f59` |
+
+1. Under `/archive/debian/<timestamp>/dists/sid/`, verify `InRelease` offline with `gpgv` and the host's Debian archive keyring. Both records returned exit zero and two valid archive signatures. Match the sizes and SHA-256 values of both compressed indexes to the signed record.
+2. Follow the `Filename` in Packages under the same snapshot root. Verify the package size and SHA-256. Extract only `debian-keyring.gpg`, `debian-maintainers.gpg` and `debian-role-keys.gpg` from `usr/share/keyrings/`. Use these older filenames in the [offline descriptor check](#reproduce-the-signature-checks), separately for each column.
+3. Compare each Sources entry with the [trixie inventory](debian-sources.tsv) and its original files. All four paths, sizes and SHA-256 values per source matched, including each signed descriptor.
+
+For `grep`, `sqv` 1.3.0 accepted the descriptor and returned the Bookworm primary fingerprint above. The dated keyring linked it to signing subkey `59563CED63C6FE4F2E37A07D62B410892A1DBA1D`. The cleartext matched. For `file`, the verifier rejected a SHA-1 certification even though the file hashes matched. Neither result establishes current key validity.
+
+For `rtmpdump`, the `20180612T000000Z` request returned a sid InRelease dated 11 June 2018 (SHA-256 `e8a64139a0e3f7894c64e9d0396e596de715c600be5e012ca14744af6bec6614`). The host's archive keyring lacked all three signing keys. Verification stopped at that index.
 
 ## What remains to review
 
