@@ -109,7 +109,51 @@ For each source package, check its single `.dsc` descriptor against the index be
 
 The [missing gzip reference](#debian-shared-license-files) was already present in `debian/copyright` inside `gzip_1.13-1+deb13u1.debian.tar.xz`. Its bytes matched the binary package's copyright file. In `base-files_13.8+deb13u8.tar.xz`, the three `base-files/licenses/GFDL-*` files (1.1, 1.2 and 1.3) matched the files in the extracted package root.
 
-These checks establish availability at retrieval under the Debian archive signatures. Mirrors rotate and signed metadata expires. The host did not independently verify uploader or upstream signatures, rebuild Debian packages or assess redistribution rights.
+These checks establish availability at retrieval under the Debian archive signatures. Mirrors rotate and signed metadata expires. The host did not rebuild Debian packages or assess redistribution rights.
+
+## Source signatures
+
+On 31 December 2026 the second host checked the 91 signed Debian descriptors and all 31 detached upstream signatures in the [source inventory](debian-sources.tsv). The [results by package](debian-signatures.tsv) distinguish the two kinds of signatures and the key material used. The other 60 source packages had no separate `.asc` entry in this inventory.
+
+| Input | Key source | Accepted |
+| --- | --- | ---: |
+| Debian `.dsc` | trixie `debian-keyring` 2025.07.26 | 81/91 |
+| Same descriptors | sid `debian-keyring` 2026.06.27 | 81/91 |
+| Upstream `.orig.tar.*` with matching `.asc` | Each pinned package's `debian/upstream/signing-key.asc` | 19/31 |
+| Ten of those archives | Separate GNU keyring snapshot | 5/10 |
+
+**Debian descriptors.** Both keyring versions accepted 79 descriptors. Only the trixie set accepted `iproute2` and `libcap-ng`. Only the sid set accepted `curl` and `krb5`. Neither accepted `debianutils`, `file`, `grep`, `libzstd`, `nghttp2`, `perl`, `python3.13` or `rtmpdump`.
+
+**Upstream archives.** Of the 12 cases rejected with the packaged keys, ten had identical key files in the newer sid packaging. For `mawk` and `p11-kit`, `sqv` reported expired keys with the original files and no binding at signing time with the updated files. In the separate GNU sample, `libidn2` passed only with the GNU keyring. `gnutls28` and `ncurses` passed only with their packaged keys. Keep these outcomes separate. Eleven archives had no accepted signature in the checks performed.
+
+### Reproduce the signature checks
+
+1. Match each row by suite, source and exact source version to the [verified files](#check-the-source-files). For `dsc`, use the cleartext-signed descriptor. For `asc`, remove the final `.asc` to identify the signed archive. Preserve the original compressed bytes.
+2. For descriptors, obtain the two `debian-keyring` packages through their signed Debian indexes. Read `debian-keyring.pgp`, `debian-maintainers.pgp` and `debian-role-keys.pgp` from `usr/share/keyrings/` in each package without installing it. Keep the two sets separate.
+3. For detached signatures, read `debian/upstream/signing-key.asc` from the corresponding `.debian.tar.*`. Compare the file with `key_sha256`. For rejected signatures only, compare the same path from the sid version in `sid_source_version` with `sid_key_sha256`. Test changed keys against the original signed archive. The GNU column uses a single HTTPS snapshot of `https://ftp.gnu.org/gnu/gnu-keyring.gpg` with SHA-256 `4ca09b53f83528ed6b73d2e212f03f659fedc7e16da6369f0ae7b6da5c0acf82`.
+4. Disconnect networking. The host used `sqv` 1.3.0 (Sequoia OpenPGP 2.0.0) with its default policy and clock. Set `keys` to one extracted keyring directory, `clear` to a fresh output path and the other variables to verified files. Use only the command for the relevant row.
+
+```sh
+sqv --keyring "$keys/debian-keyring.pgp" --keyring "$keys/debian-maintainers.pgp" \
+    --keyring "$keys/debian-role-keys.pgp" --output "$clear" --cleartext "$dsc"
+sqv --keyring "$keyfile" --signature-file "$signature" "$archive"
+```
+
+The host required exit zero, one fingerprint on stdout and empty stderr. All accepted descriptor payloads matched the original cleartext after dash unescaping and ignoring trailing newlines. Negative controls rejected an edited copy of the gzip descriptor, the acl signature paired with the attr archive and the acl signature checked with curl's key file.
+
+### Key sources and limits
+
+The trixie keyring package matched SHA-256 `b201fc5165cb91c0a8712c9a0fa8dded15729cb25cbe9d5e743986ec9b1256fb` in the [second host's Packages index](PUBLIC.md#signed-packages-and-offline-environment). The sid package matched `7f2f3eb718818e09a8beb5b05b4d9eef5d766d8d1c5c128da834bbe371024507`. For sid the host verified `InRelease` with the Debian archive keyring and checked the suite, codename, date and expiry. The record was dated 31 December 2026 at 14:11:44 UTC and valid until 7 January 2027 at 14:11:44 UTC.
+
+| sid record | SHA-256 |
+| --- | --- |
+| InRelease | `97f975bf7ac0fbfc38b16c5e763fdeb504ef3b1cdfb87599f60a433620b7d1b5` |
+| main/binary-amd64/Packages | `d4597ce7ec478ec8aac257f2a1720aea155feac2ea470ea110bb799a52ef6f39` |
+| main/source/Sources | `1f2575816a2f675d2d91ef4b5af18205be6b049559d46ab1a6f6b4ce8e6b1d1d` |
+
+In the table, `pinned` uses trixie keyrings for descriptors and the package's own keys for archives. `unchanged` means identical key bytes with no new run. A dash means untested or inapplicable. `accepted_fingerprint` records the fingerprint reported on success. Where more than one check passed, the fingerprints agreed.
+
+Failures distinguish a missing key, expiry, a rejected SHA-1 certification (`sha1-policy`) and an unavailable binding at signing time (`binding`). A failure alone does not establish tampering. The packaged keys share Debian's trust chain with the archives. These observations do not independently establish every publisher's identity, upload authorization or later revocation status.
 
 ## What remains to review
 
