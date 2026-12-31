@@ -85,6 +85,17 @@ All 170 archive hashes and the package names, versions and architectures from `d
 
 The disconnected chroot used loopback, six CPUs, a 48 GiB memory limit, an empty home with vendored Cargo configuration, `LC_ALL=C`, `TZ=UTC` and umask 022. The [public checks](../../BUILD.md#public-checks) passed at `181316243ae9239f2566fa8cb211d3371bd1528a`. Cargo metadata reported 47 packages. With only the 240 downloaded objects from Bazel's `content_addressable` directory and fresh output roots, Rattle matched the 20,575-label digest above. Fetch found 12,147 targets with zero build actions.
 
+### Package dependencies and OS limits
+
+The 170 packages satisfy their explicit dependency groups in an offline model. The set covers 14 of the 22 package names marked `Essential: yes` in the trixie index above. The eight absent names are `base-passwd`, `bsdutils`, `dash`, `hostname`, `init-system-helpers`, `ncurses-base`, `ncurses-bin` and `sysvinit-utils`. This comparison by name does not identify which of their files a particular build needs.
+
+The second host checked the model in two ways without network access.
+
+1. Match each inventory row to the signed package indexes by suite, name, version, architecture and archive SHA-256. Use `apt_pkg` 3.0.4 to parse alternatives and compare versions against the selected packages and their `Provides` entries. Count each group of alternatives once. All 61 `Pre-Depends` and 425 `Depends` groups had a match. Removing `libc6` from the model left 131 groups unsatisfied.
+2. Read the control fields of the verified archives with `dpkg-deb -f`. In a scratch status file, mark each package as `install ok installed`. Point APT at that file with empty source lists, separate state and disabled cache files. Run `apt-get -s check`. It returned 0 for all 170 records and 100 for the 169-record copy without `libc6`. The latter reported the unsatisfied `bash` pre-dependency on `libc6 (>= 2.38)`.
+
+Both checks use APT semantics. Neither installs packages, runs maintainer scripts, verifies configuration order or boots the extracted root. A complete OS reconstruction still needs an independently provisioned base system and a record of the host inputs used for the build.
+
 ### Release recovery and limits
 
 The [release procedure](../../release/README.md#restore-independently) used the [v0.1.0 archive and digest](../../ROADMAP.md#rattler-v010). The packaging commit `07268feb34ba5f0ecec62ea29ab95d770c14a484` and tag commit `82cac78dd0edeba8ee7bd3f606b5d5a2080169b7` have the same Git tree. A second clone of a local checkout can omit the packaging commit when it is reachable only through remote-tracking refs. Fetch that full commit from the public fork before disconnecting and verify both the ID and tree equality.
