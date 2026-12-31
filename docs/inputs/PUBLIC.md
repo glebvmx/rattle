@@ -72,6 +72,32 @@ These URLs and signed records describe one acquisition. Mirrors rotate and signe
 
 On 31 December 2026 a maintainer repeated the public checks on a separately provisioned Debian 13 x86-64 host. The host obtained the fork, release and dependencies directly from public sources without repository credentials. It received no Rattle or AnTT executable, proof cache or build output from the first machine.
 
+### Verify the Rattle-only Bazel cache
+
+Use this check after fetching Rattle alone, before sharing the repository cache with either consumer. Use the same Linux x86-64 profile and Bazel 9.3.1 as the second host. Stop all writers, disconnect networking and run from the root of an independently verified fork checkout. Set `CACHE` to the absolute cache path used [above](#inputs-and-controls).
+
+```sh
+set -eu
+export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=
+go test -count=1 ci/bazelcache/*.go
+go run ci/bazelcache/main.go "${CACHE:?set CACHE}/repos/content_addressable/sha256"
+```
+
+The [checker](../../ci/bazelcache/main.go) reads the [Rattle lock](../../rattle/MODULE.bazel.lock) and [artifact table](artifacts.tsv). The second host matched 240 distinct payloads.
+
+| Source | Payloads |
+| --- | ---: |
+| Registry module declarations and source records | 168 + 29 |
+| Bazel module archives and patches | 14 + 7 |
+| Cargo registry archives and the extra tinyjson archive | 15 + 1 |
+| Rust archives selected by the Rattle module | 6 |
+
+The registry root has a `not found` record in this lock. Six Cargo archives were absent from this Bazel cache — `proc-macro2`, `quote`, `serde`, `serde_derive`, `syn` and `unicode-ident`. Keep them in the separate Cargo inventory. The SHA-256 of the sorted lowercase payload hashes, each followed by LF, is `ad67ddeebc03a1a76ce192dde42630b0eb94ea2bbb97bf36ee1e262bf21836ab`.
+
+The checker hashes each `<sha256>/file` and rejects missing or extra objects. It permits empty `id-<sha256>` marker files without checking their association with a repository. It checks only the specified SHA-256 directory. Use a stable local path with trusted parents and no `..` components. Keep the [combined cache](README.md#bazel-cache-coverage) and fresh consumer fetches separate.
+
+On 31 December 2026 a second offline comparison used a disposable copy with the 197 registry records from the public fetch and 43 payloads from the separate [archive checks](NOTICES.md). It passed without identity markers. Removing tinyjson, substituting a symlink, flipping one byte and adding the valid Cargo archive for quote each caused a rejection. Restoring the set passed. This checks the payload inventory alone. It does not show that Bazel can resolve a reconstructed cache or execute every build action offline.
+
 ### Tool publisher signatures
 
 On 31 December 2026 the second host verified detached OpenPGP signatures for 20 distributions in [artifacts.tsv](artifacts.tsv). It fetched the signatures separately and checked the original public downloads offline with GnuPG 2.4.7. The Rust channel manifest had passed a separate signature check earlier. It is outside this count.
