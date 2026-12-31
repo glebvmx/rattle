@@ -65,8 +65,22 @@ On 31 December 2026 the second maintainer host checked 21 public files against [
 
 Python archive readers found 217 candidates. A second read with GNU tar and Info-ZIP reproduced all 217 member hashes before the class exclusion. This second check used the original path list. It verifies the selected bytes and cannot detect omissions in the selection rule.
 
+## Debian shared license files
+
+On 31 December 2026 the second host resolved **372 of 373** named file references in Debian copyright notices. The [shared file inventory](debian-common-licenses.tsv) lists 16 names. Fifteen resolved to 12 files, including three names that are symbolic links.
+
+**One missing path.** Line 50 of `usr/share/doc/gzip/copyright` in `gzip` 1.13-1+deb13u1 refers to `/usr/share/common-licenses/GFDL-3`. The paragraph is headed `GFDL-1.3+-no-invariant`. The extracted root and `base-files` 13.8+deb13u8 lack that exact name. The package supplies `GFDL-1.3` and a link from `GFDL` to it. The inventory keeps `GFDL-3` marked `MISSING` without substituting either path.
+
+### Repeat the comparison offline
+
+1. Start with the [verified package archives](PUBLIC.md#signed-packages-and-offline-environment) and their extracted root. From the 170 [package rows](debian.tsv), group by `copyright_package` and verify each `usr/share/doc/<copyright_package>/copyright` against `copyright_sha256`. Read each of the 139 paths once, even when distinct paths share identical bytes.
+2. Count literal `/usr/share/common-licenses/` references followed by a filename on the same line. Match `[A-Za-z0-9-]+([.][A-Za-z0-9]+)*` in the C locale. Expand the single brace list in `libffi8` into `MPL-1.1`, `GPL-2` and `LGPL-2.1`. Exclude eight mentions of the directory alone. The 117 paths with named references contribute to `occurrences` on every match and to `copyright_paths` once per name per path.
+3. Use `dpkg-deb --fsys-tarfile` on the pinned `base-files` archive. Compare the 23 regular files and three link destinations under `./usr/share/common-licenses/` with the extracted root. For each referenced name, record the target basename, uncompressed byte count and SHA-256 of the target bytes. Check the missing reference directly in the pinned `gzip` archive.
+
+An offline scan with Python and a separate pass with GNU grep, awk and tar agreed on the referring paths, line numbers, names and target hashes. Both used the same package set. This counts explicit file references only. It does not determine which terms apply to a distribution.
+
 ## What remains to review
 
 - **File selection.** The exact, case-sensitive names in the command define the scan. It does not search source headers, generated files or alternate filenames. In particular, `rules_kotlin` 1.9.6 yielded no matching member. Its root `BUILD.bazel` (SHA-256 `f904ee212af2cdf99d5c910f0c8de22da21ca7c9770c0d54f449b2a6d8d7d82b`) carries an Apache 2.0 header. This observation covers that file alone. Keep the module and registry patches flagged for review.
-- **Debian.** A separate comparison of all 170 [copyright references](debian.tsv) against the extracted package root matched every resolved package path and file hash. The 139 paths contained 91 distinct byte sequences. Check shared license references and source availability separately.
+- **Debian.** The earlier comparison matched all 170 [copyright references](debian.tsv) across 139 paths and 91 distinct byte sequences. Review the [missing gzip reference](#debian-shared-license-files) and check corresponding source availability separately.
 - **Other inputs.** The inventories exclude consumer snapshots and generated repository contents. Check source headers, alternative filenames, corresponding sources and the notices required for the components actually shipped. No dependency bytes are included here. An external reproduction and redistribution review remain [open](../../ROADMAP.md#public-independent-verification).
