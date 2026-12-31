@@ -72,6 +72,24 @@ These URLs and signed records describe one acquisition. Mirrors rotate and signe
 
 On 31 December 2026 a maintainer repeated the public checks on a separately provisioned Debian 13 x86-64 host. The host obtained the fork, release and dependencies directly from public sources without repository credentials. It received no Rattle or AnTT executable, proof cache or build output from the first machine.
 
+### Tool publisher signatures
+
+On 31 December 2026 the second host verified detached OpenPGP signatures for 20 distributions in [artifacts.tsv](artifacts.tsv). It fetched the signatures separately and checked the original public downloads offline with GnuPG 2.4.7. The Rust channel manifest had passed a separate signature check earlier. It is outside this count.
+
+| Files | Signature location | Observed primary fingerprint |
+| --- | --- | --- |
+| 18 Rust archives | Append `.asc` to each `rust-installer`, `rust-bazel` and `rust-extra` origin. | `108F66205EAEB0AAA8DD5E1C85AB96E6FA1BE5FE` |
+| Bazel 9.3.1 for Linux x86-64 | Append `.sig` to the Bazel origin. | `71A1D0EFCFEB6281FD0437C93D5919B448457EE0` |
+| Go 1.27.5 for Linux amd64 | `https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz.asc` | `EB4C1BFD4F042F6DDDCCEC917721F63BD38B4796` |
+
+Establish trust in the full primary fingerprints independently before using downloaded keys. The table records what the host observed. The two Rust key copies from the publisher and Keybase linked by [Rust Forge](https://forge.rust-lang.org/infra/other-installation-methods.html) matched byte for byte. The key URL linked from the Bazel release index returned HTTP 404. The [Bazel installation instructions](https://bazel.build/install/ubuntu) supplied `https://releases.bazel.build/bazel-release.pub.gpg`. The index advertised only the final 16 hex digits of the fingerprint. [Google's Linux key page](https://www.google.com/linuxrepositories/) published the full primary fingerprint.
+
+To repeat the check, verify each distribution's SHA-256 and keep the signature paired with that exact version. Place each accepted publisher key in its own binary keyring. Disconnect networking and run `gpgv --status-fd 1 --keyring "$absolute_keyring" "$signature" "$distribution"`. Require a successful exit, one valid signature and the expected primary fingerprint in `VALIDSIG`. Check the signing fingerprint and key validity as well. Stop on unresolved expiry or revocation warnings.
+
+For Go the signing subkey was `0E225917414670F4442C250DFD533C07C264648F`. All five `KEYEXPIRED` timestamps matched older subkeys. The primary and actual signing subkey were valid at signing and verification. A control using only the Bazel key returned `NO_PUBKEY`. Pairing the 20 August rustfmt signature with the identically named 15 August XZ archive returned `BADSIG`.
+
+These results cover the selected bytes under the stated keys. They do not establish which cache entries the build used, authenticate other dependencies or reproduce a compiler build.
+
 ### Signed packages and offline environment
 
 Using Debian's installed archive keyring (2025.1), verify each InRelease with `gpgv`, check the signed codename and dates, then match the **uncompressed** `main/binary-amd64/Packages` bytes to the signed SHA-256. The hashes below differ from the compressed index hashes above. The security suite also rotated. Its new signed record was valid until 7 January 2027 at 13:10 UTC.
