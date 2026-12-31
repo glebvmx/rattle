@@ -8,6 +8,8 @@
 
 **Rattler Lang** is an independently maintained research fork of [Anthropic’s Rattle](UPSTREAM.md), a Rust-like, dependently typed programming language for systems programming. Rattler focuses on compiler correctness, formal verification, performance and backward compatibility.
 
+**[Download v0.1.0 sources (130 MiB)](https://github.com/glebvmx/rattler/releases/download/v0.1.0/rattler-0.1.0-source.tar.gz)** · [SHA256SUMS](https://github.com/glebvmx/rattler/releases/download/v0.1.0/SHA256SUMS) · [Release notes](https://github.com/glebvmx/rattler/releases/tag/v0.1.0) · [Verify and restore](#quick-start)
+
 This [example from the Rattle test suite](rattle/tests/programs/separate/a/src/lib.rt#L23-L29) finds the larger of two bytes. The `ensures` clause expresses that promise in AnTT.
 
 ```rattle
@@ -65,6 +67,28 @@ checked commits, tests and tools. No result establishes end-to-end correctness.
 
 ## Quick Start
 
+### Restore the v0.1.0 sources
+
+Download [rattler-0.1.0-source.tar.gz](https://github.com/glebvmx/rattler/releases/download/v0.1.0/rattler-0.1.0-source.tar.gz) and [SHA256SUMS](https://github.com/glebvmx/rattler/releases/download/v0.1.0/SHA256SUMS) into an empty directory. This archive includes all ten reviewed changes. GitHub’s automatic source archives contain the preserved compiler and the patches separately.
+
+On Linux, compare the archive digest in `SHA256SUMS` with the value below. Then verify the download and restore the sources using Bash, Git and GNU tools.
+
+```text
+7e319bab236f8d59e5236bad1b1f0a20f28a824913b22e6fbbc530f86fc69783  rattler-0.1.0-source.tar.gz
+```
+
+```bash
+set -euo pipefail
+sha256sum --strict -c SHA256SUMS
+mkdir unpack
+tar -xzf rattler-0.1.0-source.tar.gz -C unpack --no-same-owner
+bash unpack/rattler-0.1.0/restore.sh ./src
+```
+
+The script checks the notices and reconstructs the reviewed tree in `./src`. Expect `0910be818f0d294300395cfba2a0c40d577af4f7`. See `src/rattle/README.md` for build instructions and the [recovery procedure](release/README.md) for comparison with a full clone. The release includes no prebuilt compiler.
+
+### Check the preserved baseline
+
 Use a full Git clone on Linux x86-64. To check the captured build inputs, run these commands from a trusted checkout with Git and GNU coreutils.
 
 ```sh
@@ -111,13 +135,13 @@ No. [Conda’s Rattler](https://github.com/conda/rattler) provides Rust librarie
 
 ### How do I build the Rattler compiler?
 
-Check the [Linux x86-64 requirements](BUILD.md#building-outside-the-project), then follow the [source bootstrap procedure](rattle/README.md#building-from-source) in an isolated environment. The checksum command in [Quick Start](#quick-start) only checks input files. After the build, run `./bin/rattler --help` from the repository root.
+Check the [Linux x86-64 requirements](BUILD.md#building-outside-the-project). For v0.1.0, [restore the release](#quick-start) and follow the bootstrap instructions in `src/rattle/README.md`. For the preserved baseline, follow the [source bootstrap procedure](rattle/README.md#building-from-source) in a full clone. Use an isolated environment for either build.
 
 ## Project Status
 
 **From Anthropic.** The [preserved snapshot](UPSTREAM.md) includes the Rattle compiler, standard library, AnTT proof assistant, x86 model, examples and bootstrap. The compiler and proof sources still match that snapshot.
 
-**From Rattler.** This fork adds [source recovery](RECOVERY.md), CI checks on exact commits, a CLI alias and [verification experiments](experiments/). The candidate patches are isolated from the compiler and standard library. No compiler fix from another fork has been applied to the baseline.
+**From Rattler.** [v0.1.0](https://github.com/glebvmx/rattler/releases/tag/v0.1.0) is the first source release. It ships the [RC2 profile](experiments/candidate/README.md) with changes to proof replay, library contracts, compilation and match guards. The [RC2 verification results](experiments/candidate/RC2.md) and [audit](experiments/candidate/AUDIT.md) cover that profile. The baseline remains unchanged.
 
 ### Bootstrap A/B
 
@@ -146,7 +170,7 @@ The [project catalogue](docs/ECOSYSTEM.md#built-with-rattler) follows current ev
 
 ## Roadmap
 
-The [backlog](ROADMAP.md#backlog) covers independent reproduction across machines, public verification, a first compiler fix with a reproducer, and automated documentation checks.
+The [roadmap](ROADMAP.md) records the v0.1.0 release and tracks independent public builds, cross-machine reproducibility and a diagnostic fix.
 
 ## Contributing
 
