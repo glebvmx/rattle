@@ -96,7 +96,31 @@ The registry root has a `not found` record in this lock. Six Cargo archives were
 
 The checker hashes each `<sha256>/file` and rejects missing or extra objects. It permits empty `id-<sha256>` marker files without checking their association with a repository. It checks only the specified SHA-256 directory. Use a stable local path with trusted parents and no `..` components. Keep the [combined cache](README.md#bazel-cache-coverage) and fresh consumer fetches separate.
 
-On 31 December 2026 a second offline comparison used a disposable copy with the 197 registry records from the public fetch and 43 payloads from the separate [archive checks](NOTICES.md). It passed without identity markers. Removing tinyjson, substituting a symlink, flipping one byte and adding the valid Cargo archive for quote each caused a rejection. Restoring the set passed. This checks the payload inventory alone. It does not show that Bazel can resolve a reconstructed cache or execute every build action offline.
+On 31 December 2026 a second offline comparison used a disposable copy with the 197 registry records from the public fetch, 37 [dependency archives and patches](NOTICES.md) and six `rust-bazel` archives from the [tool distributions](NOTICES.md#tool-distributions). It passed without identity markers. Removing tinyjson, substituting a symlink, flipping one byte and adding the valid Cargo archive for quote each caused a rejection. Restoring the set passed. This checks the payload inventory alone. It does not show that Bazel can resolve a reconstructed cache or execute every build action offline.
+
+### Consumer inputs and registry drift
+
+On 31 December 2026 the second host fetched both [pinned consumers](README.md#consumer-locks) and verified their module declarations and the LZ4 lock. ACL has no tracked root lock at that revision. Eight additional payloads beyond the 240 above matched public pins.
+
+| Count | How to check the bytes |
+| ---: | --- |
+| 1 | Compare the two `registryFileHashes` maps. Of 198 entries, only `https://bcr.bazel.build/bazel_registry.json` differs. Verify the downloaded descriptor against the LZ4 lock. Rattle records `not found`. |
+| 1 | Match the URL and SHA-256 of the LZ4 0.1.4 compatibility download to the LZ4 module's `http_file` and the `consumer-extra` row in [artifacts.tsv](artifacts.tsv). |
+| 6 | Check the `rules_rust` 0.74.0 registry `source.json` against both locks, then verify the archive URL and integrity. In its `rust/private/known_shas.bzl`, look up each `rust-extra` origin after removing only `https://static.rust-lang.org/dist/`. Keep the date for nightly rustfmt. Compare each digest with the table and the downloaded bytes. |
+
+All 248 distinct hashes occurred in the historical manifest. This establishes cache membership only. It does not identify the toolchain a build executed.
+
+For each of the 29 `modules/<name>/<version>/source.json` records in the LZ4 lock, the host also fetched `https://bcr.bazel.build/modules/<name>/metadata.json`. The [dated observations](registry-metadata-20261231.tsv) give the locked version, byte count and SHA-256 of each response. Every version appeared in `versions` and none in `yanked_versions` at retrieval. These mutable responses have no lockfile authentication. Keep them separate from build inputs.
+
+To compare with the [historical group](groups.tsv), start with the 248 lowercase hashes. Append the 29 observed hashes and 16 copies of the empty file hash for the historical identity markers. At each stage sort the hashes in byte order, retaining duplicates, and hash the resulting lines including the final LF (`LC_ALL=C sort | sha256sum`).
+
+| Inventory | SHA-256 of sorted hashes |
+| --- | --- |
+| 248 pinned payloads | `300b5a9359db2091a38908b74ba4d498729bcddca829d0fe1f0b4a06c98c4738` |
+| 277 including observations | `4b1c68a44af02ea72882b7b497a6812f4ed39dcb68b6ec9c655e187b37b1f661` |
+| 293 including marker hashes | `6f54123982234ec33c09c43bf04a4c03422f9a4ccb96d1b0950efb7a635b99bd` |
+
+Only the `rules_rust` metadata digest differed. Omitting the appended `"0.76.3"` entry (including the preceding comma, LF and eight spaces) in memory reproduced the historical digest `49569d733617f652f10bf62597c905b00cdcc92ba00892ab846c8d0803beb520`. Using that single prior digest in the calculation reproduced the `bazel-cache/content_addressable` group hash. The locked version stayed at 0.74.0. This comparison neither populated a combined cache nor ran Bazel for either consumer.
 
 ### Tool publisher signatures
 
