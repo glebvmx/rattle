@@ -1,14 +1,15 @@
-# Internal compiler candidate 0.1.0-rc.1
+# Internal compiler bootstrap
 
 Use one private, operator-controlled workspace on the approved offline Linux
-amd64 stand. The two upstream controls are complete. This profile applies
-only to the changed candidate below. It provides no retry, release, upload,
-or automatic acceptance. Keep the compiler and logs private.
+amd64 stand. Both upstream controls and RC1 have already been built.
+The procedure below selects RC2. There is no general retry, release,
+upload or automatic acceptance. Keep the compiler and logs private.
 
 | Input | Git object |
 |---|---|
 | Detached upstream commit | `3237c1496bb7566637d2bacf51c67d8c984d4e56` |
-| Complete staged candidate tree | `38d89cfa37bd69625c386158ae068c137b0a6311` |
+| RC1 tree, retained only | `38d89cfa37bd69625c386158ae068c137b0a6311` |
+| RC2 tree, 0.1.0-rc.2 | `0910be818f0d294300395cfba2a0c40d577af4f7` |
 
 ## Before reserving the version
 
@@ -20,7 +21,8 @@ another directory would defeat the guard. Never do so.
 
 Verify the reviewed profile commit independently. From the clean checkout
 of that commit, set `REV` to its full lowercase SHA and `WORK` to the absolute
-workspace path. Run these commands in the directory containing this README.
+workspace path. These commands describe the original fresh workspace.
+For the consumed RC2 slot, follow [Single Stage 0 recovery](#single-stage-0-recovery).
 The fixture tests exercise Git, shell syntax and the local guard only.
 
 ```sh
@@ -29,15 +31,24 @@ test "$(git rev-parse HEAD)" = "$REV"
 test -z "$(git status --porcelain --untracked-files=all --ignored)"
 export GOTOOLCHAIN=local GOPROXY=off
 go test -count=1 main.go main_test.go
+test ! -e "$WORK/boot"
 go build -trimpath -ldflags "-X main.reviewed=$REV" -o "$WORK/boot" main.go
 cd "$WORK"
 sha256sum boot
-./boot inspect "$REV"
+./boot -rc2 inspect "$REV"
 ```
 
 Prepare a trusted disposable Debian root at `$WORK/sysroot` before inspection.
 Provide real directories for `proc`, `dev`, a writable `tmp` and regular empty
-mount points for `dev/{null,zero,random,urandom}`. Use the verified offline
+mount points for `dev/{null,zero,random,urandom}`. Provide the symlink
+`dev/fd -> /proc/self/fd` inside the root. Stage 0 uses Bash process
+substitution in [generate.sh](../../../rattle/bootstrap/mounts/generate.sh#L82-L86).
+Both inspection and startup test that redirection after mounting procfs
+before any reservation. The first RC2 attempt stopped in Stage 0 because
+this symlink was missing. It produced no compiler. Keep the failed
+reservation and its audit records intact.
+
+Use the verified offline
 toolchain, musl components, linked libraries, vendor tree and Cargo config
 from the retained inputs. Exclude credentials, shared hard links, nested
 mounts, hooks, filters, external Git object stores and competing writers.
@@ -57,15 +68,39 @@ Check the effective cgroup limits separately.
   environment and lock compatibility. It leaves the source and audit
   directory unchanged.
 
-## One authorized attempt
+## Original attempt (consumed)
 
 Review the inspection output, including the profile SHA, binary hash,
 transformed script hash and input pins. Once the candidate is approved,
-invoke `./boot start "$REV"` exactly once. It repeats preflight, then
-creates and syncs `audit/0.1.0-rc.1.start` and the parent directory before
+the original `./boot -rc2 start "$REV"` command repeats preflight, then
+creates and syncs `audit/0.1.0-rc.2.start` and the parent directory before
 any bootstrap work. The profile commit is supplied by the operator at
 build time and checked again at invocation. Authenticate that association
 through independent review of the checkout and supervisor digest.
+
+## Single Stage 0 recovery
+
+Only the documented descriptor failure is eligible. Retain the original
+workspace, supervisor, audit directory and all evidence in place. Confirm
+the old process has exited, no compiler exists and no writer or mount
+remains. Preserve the failed sysroot intact under a separate name inside
+the workspace and provision a clean `sysroot` with the same staged tree
+and inputs. Correct the descriptor symlink there.
+
+For this separately authorized recovery, use the reviewed recovery commit
+as `REV`, build the supervisor above as `$WORK/boot-fd` and inspect it with
+`./boot-fd -rc2-fd inspect "$REV"`. Compare the tree, script digest and
+input pins with the original start record. The supervisor checks the exact
+SHA-256 of the original start, log and failed finish before preflight,
+at reservation and during postchecks. Its start record includes these pins.
+
+After inspection, `./boot-fd -rc2-fd start "$REV"` reserves the single
+fixed prefix `audit/0.1.0-rc.2.fd` in the same directory using the same
+exclusive write and sync. Any existing start, log or finish under that
+prefix blocks execution. Keep both sets of records, even after a failure.
+The compiler version, inputs and acceptance criteria are unchanged.
+
+## Acceptance
 
 The source and retained inputs are mounted read-only. Only the fresh
 `rattle/build` submount is writable within the source. Bash receives zero

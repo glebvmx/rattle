@@ -2,7 +2,10 @@
 
 The [profile patch](candidate.patch) applies only to a private copy of
 the pinned Rattler stand driver. The original driver and its manifest
-remain the baseline. Follow its isolation requirements for a fresh,
+remain the baseline. The commands below select RC2. Its additional
+[patch](rc2.patch) pins the combined tree and rejects the RC1 compiler
+digest. For inspection of the older profile alone, omit this second
+patch and check the [RC1 tree](../boot/). Follow its isolation requirements for a fresh,
 exclusive workspace, trusted sysroots and private evidence.
 
 ## Prepare on the stand
@@ -22,11 +25,13 @@ cp ci/stand/{main.go,main_test.go,compiler.sha256} "$WORK/driver/ci/stand/"
 cd "$WORK/driver"
 git apply --unidiff-zero --no-index --check --whitespace=error-all "$PROFILE/candidate.patch"
 git apply --unidiff-zero --no-index --whitespace=error-all "$PROFILE/candidate.patch"
+git apply --unidiff-zero --no-index --check --whitespace=error-all "$PROFILE/rc2.patch"
+git apply --unidiff-zero --no-index --whitespace=error-all "$PROFILE/rc2.patch"
 export GOPROXY=off GOTOOLCHAIN=local GOENV=off GOWORK=off
 go test -count=1 ci/stand/*.go
 go vet ci/stand/*.go
 go build -trimpath -o "$WORK/stand" ci/stand/main.go
-sha256sum "$PROFILE/candidate.patch" ci/stand/* "$WORK/stand"
+sha256sum "$PROFILE/candidate.patch" "$PROFILE/rc2.patch" ci/stand/* "$WORK/stand"
 ```
 
 Stage the reviewed changes in the index at `/work/tree` in each sysroot.
@@ -35,7 +40,7 @@ Check both isolated checkouts before any test. Preserve the base commit.
 ```bash
 set -euo pipefail
 test "$(git rev-parse HEAD)" = 3237c1496bb7566637d2bacf51c67d8c984d4e56
-test "$(git write-tree)" = 38d89cfa37bd69625c386158ae068c137b0a6311
+test "$(git write-tree)" = 0910be818f0d294300395cfba2a0c40d577af4f7
 git diff --exit-code --
 others=$(git ls-files --others --exclude-standard)
 test -z "$others"
