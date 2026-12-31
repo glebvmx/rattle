@@ -105,11 +105,11 @@ This checks eight files against the manifest in the checkout. For an independent
 To build a compiler from source, read the [requirements and limitations](BUILD.md#building-outside-the-project) and the [upstream bootstrap instructions](rattle/README.md#building-from-source). Once `rattle/build/rattle` exists, try either command from the repository root.
 
 ```sh
-./bin/rattle --help
 ./bin/rattler --help
+./bin/rattle --help
 ```
 
-`rattle` is the primary command. `rattler` is a relative symlink to the same executable. Keep symlinks intact when copying the checkout.
+`rattler` is the primary command in the fork checkout. Add the checkout's `bin` directory to your `PATH` to run it by name. The compatibility symlink `rattle` points to `rattler`. Both run the same `rattle/build/rattle` executable, whose built-in help still says `rattle`. Preserve both relative links when copying the checkout.
 
 ## FAQ
 
