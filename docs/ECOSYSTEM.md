@@ -3,20 +3,18 @@
 <!-- catalog:begin -->
 ## Built with Rattler
 
-This catalogue links each claim to its proof and public checks. The
-[inventory](../ci/catalog/projects.tsv) covers 18 public repositories owned by
-`glebvmx`, including forks. The 30 December 2026 survey at 17:38 UTC has
-been extended with rattler-lean and the updated profile. Older entries
-retain their original evidence revisions. The ten entries below contain Rattle or AnTT code or
-identify a specific draft. Rattler itself is the toolchain. The other seven
-default trees contain no `.rt` or `.antt` source.
+This catalogue links claims to proofs and public checks for nine projects.
+The [inventory](../ci/catalog/projects.tsv) records 17 repositories from
+the 30 December 2026 survey and subsequent updates, including Rattler
+itself. Each entry retains the revision used for its evidence. The
+[account-wide check](../ci/catalog/README.md#refresh-against-github)
+reports differences between this selection and the current public account.
 
 **How to read the results.** A status describes the named property and
 revision. **Verified** requires a reported successful proof check.
 **Partially verified** means that only some obligations of the component
 are covered. **Tested** records observed cases. **Implemented** identifies
-code without a confirmed check here. **Planned** describes work absent
-from the default branch. A failed proof is recorded explicitly.
+code without a confirmed check here.
 
 Six projects with verified properties pin **control A**, the preserved
 [Anthropic Rattle build](../VERIFICATION.md) used by Rattler. This catalogue
@@ -105,18 +103,6 @@ Hosted CI checks Lean and the benchmark report. The separate
 uses the control A checker and a dual-kernel replay with native natural
 arithmetic. The [120 measurements](https://github.com/glebvmx/rattler-lean/blob/744059234d12c67db95a933be5cd2a589577a6d8/results/v0.1.0/summary.md)
 include startup and imports on one host.
-
-#### [BGP policy](https://github.com/glebvmx/rattler-bgp)
-
-[90788a92](https://github.com/glebvmx/rattler-bgp/commit/90788a9294456b451a3af5954b04b24c59bfaaca) · [proof ledger](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/PROOFS.md) · [handoff](https://github.com/glebvmx/rattler-bgp/blob/90788a9294456b451a3af5954b04b24c59bfaaca/HANDOFF.md)
-
-**Planned** on the default branch. **Implemented** in a paused draft.
-The [diagnostic model](https://github.com/glebvmx/rattler-bgp/blob/c3cfa01b2451624dc56a1f16365d61aa816c00c4/specs/Lib.antt) at `c3cfa01b` failed on
-`mark_first`, blocking `mark_evaluation` and `no_otc_leak`. It trusted native
-natural numbers and cached imports. The [draft contracts](https://github.com/glebvmx/rattler-bgp/blob/478e934a4e6bceb9b0a3cd811efd23214e93099d/src/lib.rt)
-at `478e934a` have no passing verdict. Only the [Go reference](https://github.com/glebvmx/rattler-bgp/blob/478e934a4e6bceb9b0a3cd811efd23214e93099d/simulator/scenarios_test.go)
-has reported scenario tests. No default-branch CI run or published release
-was found.
 
 ### Systems
 
