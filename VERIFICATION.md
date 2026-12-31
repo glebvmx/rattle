@@ -17,6 +17,8 @@ For negative tests, pair a known valid example with a false statement, broken po
 
 ## Compatibility
 
+Run the [A and RC2 compatibility tests](experiments/18-regression/#backward-compatibility) in isolation for the checkout commands and native examples. Check the pinned consumers separately.
+
 - [LZ4 input](https://github.com/glebvmx/rattle-rnd/tree/cf87893c62ecd02e38afd547baee3639db9272f0) covers strict and permissive decoding, caller-owned output windows, edge conditions, differential checks and existing proofs.
 - [ACL input](https://github.com/glebvmx/rattle-acl-engine/tree/c013d7827a6eb3a6ec6624c62dda8d66d32caed7) covers classification, preservation, counterexamples, equivalence and the expected UNKNOWN response on exhausted budgets.
 

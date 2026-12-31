@@ -13,7 +13,7 @@ type result struct {
 }
 
 // A crash, an unrelated compiler error or a partial output is never a
-// successful negative test. Only the source excerpt may vary.
+// successful negative test. The intervening excerpt is not checked here.
 func (r result) rejected(message, location string, absent bool) bool {
 	lines := strings.Split(r.stderr, "\n")
 	return r.code == 1 && r.stdout == "" && absent &&
