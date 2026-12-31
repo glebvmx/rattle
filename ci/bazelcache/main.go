@@ -22,8 +22,8 @@ const inventory = "ad67ddeebc03a1a76ce192dde42630b0eb94ea2bbb97bf36ee1e262bf2183
 
 var digest = regexp.MustCompile("^[0-9a-f]{64}$")
 
-func pins() (map[string]string, error) {
-	data, err := os.ReadFile("rattle/MODULE.bazel.lock")
+func pins(repo string) (map[string]string, error) {
+	data, err := os.ReadFile(filepath.Join(repo, "rattle/MODULE.bazel.lock"))
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func pins() (map[string]string, error) {
 		return nil, fmt.Errorf("expected 197 distinct registry hashes and one absent root")
 	}
 
-	f, err := os.Open("docs/inputs/artifacts.tsv")
+	f, err := os.Open(filepath.Join(repo, "docs/inputs/artifacts.tsv"))
 	if err != nil {
 		return nil, err
 	}
@@ -123,6 +123,12 @@ func checkObject(dir, hash string) error {
 }
 
 func verify(root string, want map[string]string) error {
+	// ReadDir follows the kernel path, while Join cleans it lexically.
+	for _, part := range strings.Split(root, string(filepath.Separator)) {
+		if part == ".." {
+			return fmt.Errorf("cache path must not contain .. components")
+		}
+	}
 	root = strings.TrimRight(root, "/")
 	info, err := os.Lstat(root)
 	if err != nil {
@@ -160,7 +166,7 @@ func main() {
 	if len(os.Args) != 2 || os.Args[1] == "" {
 		log.Fatal("usage: go run ci/bazelcache/main.go CACHE/repos/content_addressable/sha256")
 	}
-	want, err := pins()
+	want, err := pins(".")
 	if err != nil {
 		log.Fatal(err)
 	}

@@ -94,7 +94,7 @@ The [checker](../../ci/bazelcache/main.go) reads the [Rattle lock](../../rattle/
 
 The registry root has a `not found` record in this lock. Six Cargo archives were absent from this Bazel cache — `proc-macro2`, `quote`, `serde`, `serde_derive`, `syn` and `unicode-ident`. Keep them in the separate Cargo inventory. The SHA-256 of the sorted lowercase payload hashes, each followed by LF, is `ad67ddeebc03a1a76ce192dde42630b0eb94ea2bbb97bf36ee1e262bf21836ab`.
 
-The checker hashes each `<sha256>/file` and rejects missing or extra objects. It permits empty `id-<sha256>` marker files without checking their association with a repository. It checks only the specified SHA-256 directory. Use a stable local path with trusted parents. Keep the [combined cache](README.md#bazel-cache-coverage) and fresh consumer fetches separate.
+The checker hashes each `<sha256>/file` and rejects missing or extra objects. It permits empty `id-<sha256>` marker files without checking their association with a repository. It checks only the specified SHA-256 directory. Use a stable local path with trusted parents and no `..` components. Keep the [combined cache](README.md#bazel-cache-coverage) and fresh consumer fetches separate.
 
 On 31 December 2026 a second offline comparison used a disposable copy with the 197 registry records from the public fetch and 43 payloads from the separate [archive checks](NOTICES.md). It passed without identity markers. Removing tinyjson, substituting a symlink, flipping one byte and adding the valid Cargo archive for quote each caused a rejection. Restoring the set passed. This checks the payload inventory alone. It does not show that Bazel can resolve a reconstructed cache or execute every build action offline.
 

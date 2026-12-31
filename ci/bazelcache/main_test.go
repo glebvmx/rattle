@@ -10,6 +10,47 @@ import (
 	"testing"
 )
 
+func TestPublicPins(t *testing.T) {
+	want, err := pins("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(want) != 240 {
+		t.Fatalf("got %d payloads", len(want))
+	}
+}
+
+func TestParentAfterSymlink(t *testing.T) {
+	base := t.TempDir()
+	data := []byte("expected")
+	hash := fmt.Sprintf("%x", sha256.Sum256(data))
+	for _, parent := range []string{"a", "b"} {
+		dir := filepath.Join(base, parent, "cache", hash)
+		if err := os.MkdirAll(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		payload := data
+		if parent == "b" {
+			payload = []byte("damaged")
+		}
+		if err := os.WriteFile(filepath.Join(dir, "file"), payload, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sub := filepath.Join(base, "b", "sub")
+	if err := os.Mkdir(sub, 0700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(base, "a", "link")
+	if err := os.Symlink(sub, link); err != nil {
+		t.Fatal(err)
+	}
+	// The kernel resolves this to b/cache. filepath.Join would select a/cache.
+	if err := verify(link+"/../cache", map[string]string{hash: "archive"}); err == nil {
+		t.Fatal("accepted ambiguous cache path")
+	}
+}
+
 func TestCache(t *testing.T) {
 	data := []byte("archive")
 	hash := fmt.Sprintf("%x", sha256.Sum256(data))
