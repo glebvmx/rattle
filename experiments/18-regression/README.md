@@ -63,7 +63,7 @@ results are disabled. Check all three outcomes for each compiler.
 
 * [Bank](../../rattle/tests/first_programs/bank/) checks the original program's output.
 * [Transparent structs](../../rattle/tests/ffi/transparent/) pass a mixed record to C and back by value.
-* [Values](../../rattle/tests/ffi/values/) exercises register and stack arguments, return values and callbacks.
+* [Values](../../rattle/tests/ffi/values/) exercises register and stack arguments, return values and indirect calls through C function pointers.
 
 The test compares the installed and Bazel-selected compiler bytes against
 the pinned executable. These examples exercise Linux x86-64 calling
