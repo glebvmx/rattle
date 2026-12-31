@@ -68,9 +68,8 @@ func checkOutputs(t *testing.T, dir, label string) {
 	t.Helper()
 	path := filepath.Join(dir, "bazel-bin", strings.Replace(strings.TrimPrefix(label, "//"), ":", "/", 1))
 	for _, ext := range []string{".rti", ".rtc", ".rtb", ".rtg", ".rto", ".rts"} {
-		info, err := os.Stat(path + ext)
-		if err != nil || !info.Mode().IsRegular() {
-			t.Fatalf("missing output %s%s: %v", label, ext, err)
+		if err := requireOutput(path + ext); err != nil {
+			t.Fatal(err)
 		}
 	}
 	var sums []string
@@ -89,6 +88,11 @@ func TestConsumers(t *testing.T) {
 	if !filepath.IsAbs(inputs) || !filepath.IsAbs(repo) || !filepath.IsAbs(cache) {
 		t.Fatal("set CONSUMER_DIR, SOURCE_GIT_DIR and BAZEL_REPO_CACHE to absolute paths")
 	}
+	// Linux sandbox actions see a private /tmp. Keep external modules
+	// and the compiler outside that mount.
+	if !filepath.IsAbs(os.TempDir()) || os.TempDir() == "/tmp" || strings.HasPrefix(os.TempDir(), "/tmp/") {
+		t.Fatal("set TMPDIR to an absolute directory outside /tmp")
+	}
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
 	lock := pinned(t, "CONSUMER_DIR", "MODULE.bazel.lock", consumerLock)
@@ -105,82 +109,101 @@ func TestConsumers(t *testing.T) {
 			tree, tool, dest := installCompiler(t, repo, c)
 			t.Logf("compiler tree %s", tree)
 			disk := bazelRoot(t)
+			m := matrixRun{inputs: inputs, lock: lock, cache: cache, stp: stp, acl: acl, legacy: legacy, tool: tool, dest: dest, binary: c.binary, disk: disk}
 			for _, p := range consumers {
 				for _, kind := range []string{"source", "package"} {
-					t.Run(p.repo+"/"+kind, func(t *testing.T) {
-						gitDir := filepath.Join(inputs, p.repo+".git")
-						labels := strings.Fields(p.targets)
-						var dir string
-						opts := []string{"--lockfile_mode=error", "--repository_disable_download", "--repository_cache=" + cache, "--disk_cache=" + disk,
-							"--override_module=rattle=" + tool, "--jobs=6", "--noshow_progress", "--show_result=0", "--incompatible_strict_action_env", "--sandbox_default_allow_network=false"}
-						if p.repo == "rattler-switch" {
-							opts = append(opts, "--override_module=rattler_stp="+stp, "--override_module=rattle_net_acl="+acl)
-						}
-						if kind == "source" {
-							dir = checkout(t, gitDir, p.source)
-							t.Logf("source %s %s", p.repo, p.source)
-							if p.repo == "rattle-acl-engine" {
-								if _, err := os.Lstat(filepath.Join(dir, "MODULE.bazel.lock")); !os.IsNotExist(err) {
-									t.Fatal("unexpected ACL lock")
-								}
-								command(t, dir, "cp", lock, "MODULE.bazel.lock")
-							}
-							if p.repo == "rattle-rnd" {
-								opts = append(opts, "--inject_repository=lz4_v014_source="+legacy)
-							}
-						} else {
-							pkg := p.unpackRelease(t, gitDir)
-							dir = t.TempDir()
-							put(t, filepath.Join(dir, "MODULE.bazel"), fmt.Sprintf("bazel_dep(name = %q)\nbazel_dep(name = \"rattle\")\n", p.module))
-							command(t, dir, "cp", lock, "MODULE.bazel.lock")
-							opts = append(opts, "--override_module="+p.module+"="+pkg)
-							labels = []string{"@" + p.module + labels[0]}
-						}
-						command(t, dir, "cmp", lock, "MODULE.bazel.lock")
-						root := bazelRoot(t)
-						bazel := func(t *testing.T, action string, args ...string) string {
-							t.Helper()
-							ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
-							defer cancel()
-							flags := []string{"--batch", "--ignore_all_rc_files", "--output_user_root=" + root, action}
-							flags = append(flags, opts...)
-							cmd := exec.CommandContext(ctx, "bazel", append(flags, args...)...)
-							cmd.Dir = dir
-							cmd.WaitDelay = 5 * time.Second
-							out, err := cmd.CombinedOutput()
-							t.Logf("%s %v\n%s", action, args, out)
-							if err != nil {
-								t.Fatal(err)
-							}
-							command(t, dir, "cmp", lock, "MODULE.bazel.lock")
-							command(t, dir, "cmp", c.binary, dest)
-							command(t, dir, "cmp", c.binary, "bazel-bin/external/rattle+/rattle")
-							return string(out)
-						}
-						bazel(t, "build", append([]string{"--define=checked=off", "--output_groups=code"}, labels...)...)
-						if kind == "package" {
-							checkOutputs(t, dir, "//external/"+p.module+"+/"+strings.TrimPrefix(labels[0], "@"+p.module+"//"))
-							return
-						}
-						for _, label := range labels {
-							checkOutputs(t, dir, label)
-						}
-						if p.repo == "rattle-rnd" {
-							t.Run("decode", func(t *testing.T) {
-								out := bazel(t, "test", "--nocache_test_results", "--test_output=errors", "//ci:decode_test")
-								if !strings.Contains(out, "Executed 1 out of 1 test: 1 test passes.") {
-									t.Fatal("expected one fresh decode test")
-								}
-							})
-							t.Run("migration", func(t *testing.T) {
-								bazel(t, "build", "//migration:proofs")
-								for _, ext := range []string{".contracts", ".theorem"} {
-									t.Log(command(t, dir, "sha256sum", "bazel-bin/migration/compat"+ext))
-								}
-							})
-						}
-					})
+					t.Run(p.repo+"/"+kind, func(t *testing.T) { m.check(t, p, kind) })
 				}
+			}
+		})
+	}
+}
+
+type matrixRun struct {
+	inputs, lock, cache, stp, acl, legacy string
+	tool, dest, binary, disk              string
+}
+
+func (m matrixRun) check(t *testing.T, p consumer, kind string) {
+	gitDir := filepath.Join(m.inputs, p.repo+".git")
+	labels := strings.Fields(p.targets)
+	var dir string
+	opts := []string{"--lockfile_mode=error", "--repository_disable_download", "--repository_cache=" + m.cache, "--disk_cache=" + m.disk,
+		"--override_module=rattle=" + m.tool, "--jobs=6", "--noshow_progress", "--show_result=0", "--incompatible_strict_action_env", "--sandbox_default_allow_network=false"}
+	if p.repo == "rattler-switch" {
+		opts = append(opts, "--override_module=rattler_stp="+m.stp, "--override_module=rattle_net_acl="+m.acl)
+	}
+	if kind == "source" {
+		dir = checkout(t, gitDir, p.source)
+		t.Logf("source %s %s", p.repo, p.source)
+		if p.repo == "rattle-acl-engine" {
+			if _, err := os.Lstat(filepath.Join(dir, "MODULE.bazel.lock")); !os.IsNotExist(err) {
+				t.Fatal("unexpected ACL lock")
+			}
+			command(t, dir, "cp", m.lock, "MODULE.bazel.lock")
+		}
+		if p.repo == "rattle-rnd" {
+			opts = append(opts, "--inject_repository=lz4_v014_source="+m.legacy)
+		}
+	} else {
+		pkg := p.unpackRelease(t, gitDir)
+		dir = t.TempDir()
+		put(t, filepath.Join(dir, "MODULE.bazel"), fmt.Sprintf("bazel_dep(name = %q)\nbazel_dep(name = \"rattle\")\n", p.module))
+		command(t, dir, "cp", m.lock, "MODULE.bazel.lock")
+		opts = append(opts, "--override_module="+p.module+"="+pkg)
+		dep := "@" + p.module + labels[0]
+		put(t, filepath.Join(dir, "BUILD.bazel"), fmt.Sprintf(`load("@rattle//bazel:rules.bzl", "rattle_library")
+rattle_library(name = "client", deps = [%q, "@rattle//library/std"])
+`, dep))
+		command(t, dir, "mkdir", "src")
+		put(t, filepath.Join(dir, "src/lib.rt"), "#![targets(\"x86_64-linux\")]\n"+p.client+"\n")
+		labels = []string{"//:client", dep}
+	}
+	command(t, dir, "cmp", m.lock, "MODULE.bazel.lock")
+	root := bazelRoot(t)
+	bazel := func(t *testing.T, action string, args ...string) string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
+		defer cancel()
+		flags := []string{"--batch", "--ignore_all_rc_files", "--output_user_root=" + root, action}
+		flags = append(flags, opts...)
+		cmd := exec.CommandContext(ctx, "bazel", append(flags, args...)...)
+		cmd.Dir = dir
+		cmd.WaitDelay = 5 * time.Second
+		out, err := cmd.CombinedOutput()
+		t.Logf("%s %v\n%s", action, args, out)
+		if err != nil {
+			t.Fatal(err)
+		}
+		command(t, dir, "cmp", m.lock, "MODULE.bazel.lock")
+		command(t, dir, "cmp", m.binary, m.dest)
+		command(t, dir, "cmp", m.binary, "bazel-bin/external/rattle+/rattle")
+		return string(out)
+	}
+	bazel(t, "build", append([]string{"--define=checked=off", "--output_groups=code"}, labels...)...)
+	if kind == "package" {
+		checkOutputs(t, dir, labels[0])
+		checkOutputs(t, dir, "//external/"+p.module+"+/"+strings.TrimPrefix(labels[1], "@"+p.module+"//"))
+		return
+	}
+	for _, label := range labels {
+		checkOutputs(t, dir, label)
+	}
+	if p.repo == "rattle-rnd" {
+		t.Run("decode", func(t *testing.T) {
+			out := bazel(t, "test", "--nocache_test_results", "--test_output=errors", "//ci:decode_test")
+			if !strings.Contains(out, "Executed 1 out of 1 test: 1 test passes.") {
+				t.Fatal("expected one fresh decode test")
+			}
+		})
+		t.Run("migration", func(t *testing.T) {
+			bazel(t, "build", "//migration:proofs")
+			for _, ext := range []string{".contracts", ".theorem"} {
+				path := "bazel-bin/migration/compat" + ext
+				if err := requireOutput(filepath.Join(dir, path)); err != nil {
+					t.Fatal(err)
+				}
+				t.Log(command(t, dir, "sha256sum", path))
 			}
 		})
 	}
