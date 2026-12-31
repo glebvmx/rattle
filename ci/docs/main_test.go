@@ -180,6 +180,37 @@ func TestStalePaths(t *testing.T) {
 	}
 }
 
+func TestReviewedURL(t *testing.T) {
+	for _, page := range []string{
+		"https://forge.rust-lang.org/infra/other-installation-methods.html",
+		"https://bazel.build/install/ubuntu",
+		"https://www.google.com/linuxrepositories/",
+	} {
+		if !reviewedURL(page) {
+			t.Errorf("rejected %q", page)
+		}
+		for _, suffix := range []string{"other", "?next=elsewhere", "/../another"} {
+			if reviewedURL(page + suffix) {
+				t.Errorf("accepted %q", page+suffix)
+			}
+		}
+	}
+	for _, host := range []string{"github.com", "rattle.onle.gs", "releases.bazel.build"} {
+		if !reviewedURL("https://" + host + "/example") {
+			t.Errorf("rejected reviewed host %q", host)
+		}
+	}
+	for _, target := range []string{
+		"https://bazel.build:443/install/ubuntu",
+		"https://bazel.build.example.org/install/ubuntu",
+		"https://user@github.com/", "http://github.com/", "https://%zz",
+	} {
+		if reviewedURL(target) {
+			t.Errorf("accepted %q", target)
+		}
+	}
+}
+
 func TestExternal(t *testing.T) {
 	files := tree{external: make(map[string]bool)}
 	for _, fragment := range []string{"#one", "#two"} {
