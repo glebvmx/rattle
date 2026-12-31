@@ -68,7 +68,30 @@ All [170 package archives](debian-origins.tsv) were downloaded without installin
 
 These URLs and signed records describe one acquisition. Mirrors rotate and signed indexes expire. Obtain a trusted keyring independently, verify the applicable signed metadata and use authenticated historical sources for older versions. Stop on any mismatch.
 
-**Still open.** Reconstruct the OS from verified packages. Check remaining publisher signatures and review redistribution rights for each component. Audit the presence of every required input in disconnected execution. A successful fetch cannot establish that every build action can run offline. The private control A binaries, raw logs, proof outputs and caches were outside this exercise. No compiler was built, no theorem was rechecked and no consumer was executed by these commands. See the [evidence boundaries](../../VERIFICATION.md).
+## Second host recovery
+
+On 31 December 2026 a maintainer repeated the public checks on a separately provisioned Debian 13 x86-64 host. The host obtained the fork, release and dependencies directly from public sources without repository credentials. It received no Rattle or AnTT executable, proof cache or build output from the first machine.
+
+### Signed packages and offline environment
+
+Using Debian's installed archive keyring (2025.1), verify each InRelease with `gpgv`, check the signed codename and dates, then match the **uncompressed** `main/binary-amd64/Packages` bytes to the signed SHA-256. The hashes below differ from the compressed index hashes above. The security suite also rotated. Its new signed record was valid until 7 January 2027 at 13:10 UTC.
+
+| Suite | Packages used | InRelease SHA-256 | Packages SHA-256 |
+| --- | ---: | --- | --- |
+| trixie | 156 | `bfacad4ca61899ce20d4a0d439f29339f66541561b67506364efb88e27dee870` | `2efd6103f013081f8118f4c9f228739bc97bff2e4e1de496f80458c7e72a24ac` |
+| trixie-security | 14 | `680d89096c5edc98cf0d88192fff7e864d914e6b105409f1f0f20bbf23f9b782` | `2d6c28d5266589a8945446811c8cd00df6f305cfa66e85510694337e37938d82` |
+
+All 170 archive hashes and the package names, versions and architectures from `dpkg-deb` matched both the indexes and [inventory](debian.tsv). The test root used extracted package files, local account and device setup, and explicit tool links including `cc` to GCC and `awk` to mawk. All [11 native tool hashes](native-tools.tsv) matched. The host ran Linux 6.12.123 with the pinned 6.12.122-1 headers inside the root. The host kernel and initial Debian trust root remain external inputs.
+
+The disconnected chroot used loopback, six CPUs, a 48 GiB memory limit, an empty home with vendored Cargo configuration, `LC_ALL=C`, `TZ=UTC` and umask 022. The [public checks](../../BUILD.md#public-checks) passed at `181316243ae9239f2566fa8cb211d3371bd1528a`. Cargo metadata reported 47 packages. With only the 240 downloaded objects from Bazel's `content_addressable` directory and fresh output roots, Rattle matched the 20,575-label digest above. Fetch found 12,147 targets with zero build actions.
+
+### Release recovery and limits
+
+The [release procedure](../../release/README.md#restore-independently) used the [v0.1.0 archive and digest](../../ROADMAP.md#rattler-v010). The packaging commit `07268feb34ba5f0ecec62ea29ab95d770c14a484` and tag commit `82cac78dd0edeba8ee7bd3f606b5d5a2080169b7` have the same Git tree. A second clone of a local checkout can omit the packaging commit when it is reachable only through remote-tracking refs. Fetch that full commit from the public fork before disconnecting and verify both the ID and tree equality.
+
+Offline restoration and applying the RC2 series to a separate upstream checkout produced `0910be818f0d294300395cfba2a0c40d577af4f7`. The complete 59,156-entry inventory and 43 change records matched. The verifier rejected a missing file, edited bytes, an extra file, a changed executable bit and a redirected symlink. After undoing the changes, the tree and archive digest verified again.
+
+**Still open.** An external reviewer must independently repeat the exercise. The second host did not bootstrap the compiler, run either proof kernel, check compiler rejection cases or execute LZ4 or ACL. Private control A binaries, raw logs and proof outputs remain outside the public procedure. A complete OS reconstruction, remaining publisher signatures, component redistribution review and offline execution of every build action remain open. See the [evidence boundaries](../../VERIFICATION.md).
 
 ## Future cross-machine comparison
 
