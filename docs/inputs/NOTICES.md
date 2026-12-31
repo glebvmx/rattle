@@ -79,8 +79,40 @@ On 31 December 2026 the second host resolved **372 of 373** named file reference
 
 An offline scan with Python and a separate pass with GNU grep, awk and tar agreed on the referring paths, line numbers, names and target hashes. Both used the same package set. This counts explicit file references only. It does not determine which terms apply to a distribution.
 
+## Debian source packages
+
+The [source file inventory](debian-sources.tsv) maps the [170 binary packages](debian.tsv) to 91 source packages by suite, source name and exact source version. Each row records a path relative to the Debian archive root, the byte count and SHA-256 from the source index.
+
+| Suite | Binary packages | Source packages | Files | Bytes |
+| --- | ---: | ---: | ---: | ---: |
+| trixie/main | 156 | 86 | 279 | 362,048,553 |
+| trixie-security/main | 14 | 5 | 17 | 239,912,299 |
+
+### Check the source indexes
+
+On 31 December 2026 the second host verified the [same two InRelease records](PUBLIC.md#signed-packages-and-offline-environment) with `gpgv` and Debian archive keyring 2025.1. It checked the codenames, dates and security expiry, then downloaded both `main/source/Sources.xz` files by hash. Both lengths and both SHA-256 values per suite matched the signed records.
+
+| Codename | Sources.xz SHA-256 | Uncompressed Sources SHA-256 |
+| --- | --- | --- |
+| trixie | `b449439c113900c8607c1005f7a1ec0704d0f3b7376ba312b2150c79e4e4e06c` | `bf5985d42584fc9c4459e0413bd78c40ee9683021f0e8bfb2423567711dd1766` |
+| trixie-security | `2dced865bab24dfea492023721be9ca699f4d2bac7c1db2bca7567a9a185c70a` | `e394d2ccc618919a1958907de5abeef9bf55204c9e47fb25e0f382b6b8fe4cf8` |
+
+1. Use `https://deb.debian.org/debian/` for trixie and `https://deb.debian.org/debian-security/` for trixie-security. After verifying the applicable signed records, append `dists/<codename>/main/source/by-hash/SHA256/<Sources.xz digest>` to the matching root. Check the compressed index before decompression and the uncompressed index before parsing.
+2. Locate the binary in the same suite's verified `Packages` by name, version, architecture and SHA-256. Read the source name and parenthesized version from `Source`. Use the binary name or version for each omitted value. Keep epochs and source version suffixes intact.
+3. Match exactly one `Sources` stanza by suite, `Package` and `Version`. Check that `Binary` lists the binary package. Join `Directory` with each filename in `Checksums-Sha256` to obtain the inventory paths. Use the archive root for that suite when retrieving the files.
+
+### Check the source files
+
+On the same date all 296 downloads returned HTTP 200. Sizes and SHA-256 values matched the source indexes for all 601,960,852 bytes. A second offline comparison with awk and GNU `sha256sum` reproduced the inventory from the two indexes and verified the files.
+
+For each source package, check its single `.dsc` descriptor against the index before reading it. Compare `Source` and `Version` with the inventory and check the relevant binary names in `Binary`. Compare the descriptor's `Checksums-Sha256` entries with the other files in that source package by filename, byte count and hash. All 91 descriptors matched, accounting for 205 other files. Use the exact source version even when it differs from the binary version, as it did for 18 packages.
+
+The [missing gzip reference](#debian-shared-license-files) was already present in `debian/copyright` inside `gzip_1.13-1+deb13u1.debian.tar.xz`. Its bytes matched the binary package's copyright file. In `base-files_13.8+deb13u8.tar.xz`, the three `base-files/licenses/GFDL-*` files (1.1, 1.2 and 1.3) matched the files in the extracted package root.
+
+These checks establish availability at retrieval under the Debian archive signatures. Mirrors rotate and signed metadata expires. The host did not independently verify uploader or upstream signatures, rebuild Debian packages or assess redistribution rights.
+
 ## What remains to review
 
 - **File selection.** The exact, case-sensitive names in the command define the scan. It does not search source headers, generated files or alternate filenames. In particular, `rules_kotlin` 1.9.6 yielded no matching member. Its root `BUILD.bazel` (SHA-256 `f904ee212af2cdf99d5c910f0c8de22da21ca7c9770c0d54f449b2a6d8d7d82b`) carries an Apache 2.0 header. This observation covers that file alone. Keep the module and registry patches flagged for review.
-- **Debian.** The earlier comparison matched all 170 [copyright references](debian.tsv) across 139 paths and 91 distinct byte sequences. Review the [missing gzip reference](#debian-shared-license-files) and check corresponding source availability separately.
+- **Debian.** The earlier comparison matched all 170 [copyright references](debian.tsv) across 139 paths and 91 distinct byte sequences. Review the [missing gzip reference](#debian-shared-license-files) and the terms for any files selected for redistribution.
 - **Other inputs.** The inventories exclude consumer snapshots and generated repository contents. Check source headers, alternative filenames, corresponding sources and the notices required for the components actually shipped. No dependency bytes are included here. An external reproduction and redistribution review remain [open](../../ROADMAP.md#public-independent-verification).
