@@ -1,5 +1,21 @@
 # Roadmap
 
+## Rattler v0.1.0
+
+**RATTLER-05 completed.** [Rattler v0.1.0](https://github.com/glebvmx/rattler/releases/tag/v0.1.0) was published on 31 December 2026 as the first source release. The [tag](https://github.com/glebvmx/rattler/tree/v0.1.0) pins the preserved compiler and patch series. The release archive supplies the ten reviewed changes together.
+
+[Download rattler-0.1.0-source.tar.gz](https://github.com/glebvmx/rattler/releases/download/v0.1.0/rattler-0.1.0-source.tar.gz) · [SHA256SUMS](https://github.com/glebvmx/rattler/releases/download/v0.1.0/SHA256SUMS) · [Verify and restore](README.md#quick-start)
+
+Archive SHA-256
+
+```text
+7e319bab236f8d59e5236bad1b1f0a20f28a824913b22e6fbbc530f86fc69783
+```
+
+Offline recovery matched all 59,156 entries from a clean checkout with the RC2 profile applied. The restored Git tree is `0910be818f0d294300395cfba2a0c40d577af4f7`. The [distribution inventory](release/RELEASE.md) records origins, licenses and modifications. The [recovery procedure](release/README.md) covers checksums, notices and comparison with a full clone.
+
+Independent compilation from public inputs and cross-machine reproducibility remain open under [RATTLER-02](#public-independent-verification) and [RATTLER-01](#cross-machine-reproducible-bootstrap).
+
 ## Preserve the research release
 
 The first milestone covers provenance, attribution, independent backup, restoration, protected refs and release integrity. Compiler behavior stays unchanged. The original Git tree and the existing compiler package have been restored and checked locally.
@@ -40,14 +56,8 @@ Have an external reviewer start from a clean public checkout with no project cre
 
 **RATTLER-04.** The [offline checker](ci/docs/README.md) runs in Baseline inputs. It checks relative links, fragments, images, the badge, the original README blob and the former fork path. Run the external audit separately on reviewed URLs and investigate missing or inconclusive responses. Continue visual review for layout and unsupported Markdown.
 
-### Licensing and a source release
+### Repository continuity
 
-**RATTLER-05.** Before proposing a first Rattler release, review the exact files a user would receive.
-
-- Map each component to its origin, license, applicable notices and modifications. Include ported patches, third-party code, test data, artwork and the bootstrap inputs. Review [Apache-2.0](LICENSE), [NOTICE](NOTICE) and nested terms separately. Record what may be redistributed and flag any unresolved permissions.
-- Compare a source tag with a self-contained source archive. Explain how to obtain the selected compiler sources from the frozen tree and patches. Specify the version, checksums, provenance, dependencies and verification records. Exclude compiler binaries and private infrastructure. Document what an external user can reproduce from the proposed contents alone.
-- Keep the GitHub fork relationship through the first stable release. Revisit the decision only as a separate proposal after that milestone. Before any migration, review “Detaching a fork” in GitHub Docs and establish how to retain commit IDs, review history, protected refs, CI, Pages and the preservation release. Keep the original attribution in either case.
-
-See the [source packaging and recovery procedure](release/README.md). Close this item with a reviewed distribution manifest, a proposed release procedure, a recovery test and a list of unresolved blockers. Publication and repository migration require separate decisions.
+Rattler remains a GitHub fork. Any migration requires a separate proposal covering attribution, commit IDs, review history, protected refs, CI, Pages, the preservation release and published Rattler assets. Review “Detaching a fork” in GitHub Docs before proposing a migration.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.
