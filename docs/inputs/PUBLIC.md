@@ -181,6 +181,8 @@ The second host checked the model in two ways without network access.
 
 Both checks use APT semantics. Neither installs packages, runs maintainer scripts, verifies configuration order or boots the extracted root. A complete OS reconstruction still needs an independently provisioned base system and a record of the host inputs used for the build.
 
+The [offline root comparison](ROOT.md) found all 14,948 extracted package paths and 52 additional paths in the unmounted test root. It records the file, link and mode checks, the local additions and the mounts used during the earlier checks.
+
 ### Release recovery and limits
 
 The [release procedure](../../release/README.md#restore-independently) used the [v0.1.0 archive and digest](../../ROADMAP.md#rattler-v010). The packaging commit `07268feb34ba5f0ecec62ea29ab95d770c14a484` and tag commit `82cac78dd0edeba8ee7bd3f606b5d5a2080169b7` have the same Git tree. A second clone of a local checkout can omit the packaging commit when it is reachable only through remote-tracking refs. Fetch that full commit from the public fork before disconnecting and verify both the ID and tree equality.
