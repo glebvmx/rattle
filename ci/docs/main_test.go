@@ -232,3 +232,17 @@ func TestExternal(t *testing.T) {
 		t.Error("an exhausted quota is not a missing page")
 	}
 }
+
+func TestPages(t *testing.T) {
+	files := tree{paths: map[string]bool{
+		"docs/index.html": true, "docs/ru/index.html": true, "docs/site.css": true,
+	}}
+	if err := files.checkPage(`<a href="/rattler/"><a href='/rattler/ru/#about'><link href="/rattler/site.css?v=1">`); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"/rattler/missing/", "/site.css", "/rattler/../README.md", "/rattler/no.png"} {
+		if files.checkPage(`<img src="`+bad+`">`) == nil {
+			t.Fatal("accepted", bad)
+		}
+	}
+}

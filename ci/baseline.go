@@ -195,7 +195,7 @@ func confirm(sha string, wait bool, suites ...string) {
 
 func main() {
 	if len(os.Args) != 2 {
-		log.Fatal("expected integrity, upstream, lz4, acl or final")
+		log.Fatal("expected integrity, [inputs-]upstream, [inputs-]lz4, [inputs-]acl, await or final")
 	}
 	sha := os.Getenv("EXPECTED_SHA")
 	if !regexp.MustCompile("^[0-9a-f]{40}$").MatchString(sha) {
@@ -204,8 +204,8 @@ func main() {
 	head(".", sha)
 	verify("ci/stand/compiler.sha256", "da5e2448ca2c705b4e5245e81a245f23aaa75d0c49912411729f4be997ead773")
 	suite := os.Args[1]
-	if suite == "final" {
-		confirm(sha, false, "upstream", "lz4", "acl")
+	if suite == "final" || suite == "await" {
+		confirm(sha, suite == "await", "upstream", "lz4", "acl")
 		return
 	}
 	if suite == "integrity" {
@@ -217,7 +217,9 @@ func main() {
 	tmp, err := os.MkdirTemp("", "rattle-")
 	check(err)
 	defer os.RemoveAll(tmp)
-	switch suite {
+	// The public matrix verifies the inputs. Only the final job needs status access.
+	name := strings.TrimPrefix(suite, "inputs-")
+	switch name {
 	case "upstream":
 		archive := filepath.Join(tmp, "source.bundle")
 		url, err := bundleURL()
@@ -251,5 +253,7 @@ func main() {
 	default:
 		log.Fatal("unknown suite")
 	}
-	confirm(sha, true, suite)
+	if name == suite {
+		confirm(sha, true, suite)
+	}
 }
