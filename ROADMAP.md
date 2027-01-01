@@ -73,6 +73,6 @@ Have an external reviewer start from a clean public checkout with no project cre
 
 ### Repository continuity
 
-Rattler remains a GitHub fork. Any migration requires a separate proposal covering attribution, commit IDs, review history, protected refs, CI, Pages, the preservation release and published Rattler assets. Review “Detaching a fork” in GitHub Docs before proposing a migration.
+The [standalone migration proposal](docs/MIGRATION.md) tracks repository identities and acceptance. The [draft task plan](docs/ctx/standalone.yaml) preserves the RATTLER identifiers. The original fork retains the RATTLE-FORK tasks. Any migration requires a separate proposal covering attribution, commit IDs, review history, protected refs, CI, Pages, the preservation release and published Rattler assets. Review “Detaching a fork” in GitHub Docs before proposing a migration.
 
 See [Contributing](CONTRIBUTING.md) for how to propose and verify one item.
