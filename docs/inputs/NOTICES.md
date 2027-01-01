@@ -7,7 +7,7 @@ On 31 December 2026 the second [maintainer host](PUBLIC.md#second-host-recovery)
 | 21 crates in [Cargo.lock](../../antt/Cargo.lock) | 43 | All 21 names, versions and archive hashes matched the lock. |
 | tinyjson 2.5.1 | 1 | This is the additional Bazel crate. All 22 crates' packaged Cargo.toml names, versions and license strings matched the artifact table. |
 | 14 Bazel module archives | 26 | The 13 available [root license digests](bazel-notices.tsv) matched. Six AUTHORS files and seven nested files supplement those roots. |
-| 7 registry patches | Outside the tar scan | All seven diffs name only MODULE.bazel in their file headers. Their origin, hashes and review flags remain in the artifact table. |
+| 7 registry patches | Outside the tar scan | [Offline replay](PATCHES.md) matched all seven locked MODULE.bazel files after one version edit each. Their origin, hashes and review flags remain in the artifact table. |
 
 The 70 paths have 28 distinct content hashes. Retain repeated paths when reviewing attribution. For example, `libmimalloc-sys` includes separate license files under both `c_src/mimalloc/v2` and `c_src/mimalloc/v3`. The nested module files occur in `package_metadata`, `protobuf`, `rules_python` and `rules_rust`. Some belong to fixtures or examples. Inventory membership alone cannot establish which files a particular build includes.
 
