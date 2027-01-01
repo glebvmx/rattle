@@ -48,11 +48,14 @@ records a commit status outside the stand on that exact SHA. Use context
 `rattle/upstream`, `rattle/lz4` or `rattle/acl` and description
 `evidence=<SHA-256 of ci/stand/SUITE.sha256>`. Use the appropriate suite
 name in place of SUITE. Review new inputs and manifests together. Never
-reuse a status on another commit. The same revision's push and PR can read
-one status. An absent result, wrong owner, changed digest, rejection or
+reuse a status on another commit. An absent result, wrong owner, changed digest, rejection or
 pending status cannot authorize a merge. Actions considers the most recent
 100 statuses and waits up to 45 minutes for a missing or pending result.
-The final job rereads all three statuses without polling. Before merging,
+Only the final job polls. Each poll checks all three latest verdicts
+together. The public matrix uses `inputs-upstream`, `inputs-lz4` and
+`inputs-acl` without status access. The original suite commands still
+require their own confirmation. Use `final` for a single snapshot or
+`await` for the same bounded wait as the protected workflow. Before merging,
 require these three contexts directly in the branch rules, in addition
 to Baseline integrity and Independent review. A successful workflow by
 itself cannot detect a later revocation. Recheck each latest author,

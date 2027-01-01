@@ -26,8 +26,9 @@ See the [public resolution record](PUBLIC.md) for the tested subset and remainin
   extracted module roots. The text markers describe the observed files.
   The [archive notice check](NOTICES.md) adds nested files and crate
   notices with an offline comparison procedure. The rules_kotlin
-  1.9.6 root had no LICENSE file. Review that release and the seven
-  registry patches separately before distribution.
+  1.9.6 root had no LICENSE file. The [nested JAR scan](KOTLIN.md)
+  found 11 notice candidates in three JARs. Review that release and the
+  seven registry patches separately before distribution.
 - [File groups](groups.tsv) accounts for every manifest entry. Each
   digest covers the group's lowercase hexadecimal file hashes, sorted
   bytewise with duplicates and one LF after each hash. This compares
