@@ -1,13 +1,27 @@
 name: Baseline
 on:
   push:
-    branches: ['**']
+    branches: [develop, main]
   pull_request:
     branches: [develop, main]
     types: [opened, synchronize, reopened, edited, ready_for_review]
+  workflow_dispatch:
+
+# Supersede outdated PR descriptions and commits. Keep each protected push.
+concurrency:
+  group: baseline-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+
+env:
+  EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+  GOENV: "off"
+  GOWORK: "off"
+  GOPROXY: "off"
+  GOTOOLCHAIN: local
+  GOFLAGS: ""
 
 jobs:
   inputs:
@@ -15,9 +29,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - name: Prepare the GitHub Flavored Markdown parser
+        run: |
+          sudo apt-get update -o Acquire::Retries=3
+          sudo apt-get install --no-install-recommends -y cmark-gfm
+          cmark-gfm --version
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.EXPECTED_SHA }}
           fetch-depth: 0
           persist-credentials: false
       - name: Check the trusted base explanation with the reviewed policy
@@ -40,78 +59,70 @@ jobs:
               ;;
           esac
           GOWORK=off GO111MODULE=off GOPROXY=off GOTOOLCHAIN=local go run gate.go "$BASE" "$HEAD_SHA"
-      - name: Verify ancestry, sources and build inputs
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-        run: go run ci/baseline.go integrity
-      - name: Check fork documentation offline
-        env:
-          GOPROXY: "off"
-          GOTOOLCHAIN: local
-        run: |
-          go test -count=1 ci/docs/*.go
-          go vet ci/docs/*.go
-          go run ci/docs/main.go
-      - name: Check the fork compiler manifest and offline CI driver
-        env:
-          GOPROXY: "off"
-          GOTOOLCHAIN: local
-        run: |
-          go test -count=1 -v ci/*.go
-          go vet ci/*.go
-          go test -count=1 -v ci/stand/*.go
-          (cd experiments && go test -count=1 ./... && go vet ./...)
-          sha256sum ci/stand/compiler.sha256 ci/stand/main.go
-          cat ci/stand/compiler.sha256
+      - name: Verify clean checkout, ancestry and frozen inputs
+        run: bash ci/public.sh integrity
+      - name: Test Go drivers, compiler command links and experiments
+        run: bash ci/public.sh tests
+      - name: Check Markdown, Pages and ecosystem inventory offline
+        run: bash ci/public.sh docs
+      - name: Check Bazel inventory and cache rejection cases
+        run: bash ci/public.sh dependencies
 
   regression:
     name: Regression (${{ matrix.suite }})
     needs: inputs
-    permissions:
-      contents: read
-      statuses: read
     strategy:
       fail-fast: false
       matrix:
         suite: [upstream, lz4, acl]
     runs-on: ubuntu-24.04
-    timeout-minutes: 55
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.EXPECTED_SHA }}
           persist-credentials: false
-      - name: Check frozen inputs and require stand evidence for this revision
-        env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
-          GH_TOKEN: ${{ github.token }}
-          GOPROXY: "off"
-          GOTOOLCHAIN: local
-        run: go run ci/baseline.go ${{ matrix.suite }}
+      - name: Verify public inputs without stand credentials
+        run: go run ci/baseline.go inputs-${{ matrix.suite }}
 
   integrity:
-    name: Baseline integrity
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Diagnostic integrity' || 'Baseline integrity' }}
     needs: [inputs, regression]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 50
     permissions:
       contents: read
       statuses: read
+    env:
+      INPUTS: ${{ needs.inputs.result }}
+      REGRESSION: ${{ needs.regression.result }}
     steps:
-      - name: Require source checks and all three regressions
-        env:
-          INPUTS: ${{ needs.inputs.result }}
-          REGRESSION: ${{ needs.regression.result }}
+      - name: Require source checks and all three input checks
         run: test "$INPUTS" = success && test "$REGRESSION" = success
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ env.EXPECTED_SHA }}
           persist-credentials: false
-      - name: Recheck current attestations after the matrix
+      - name: Check all three evidence digests in one status snapshot
+        id: evidence
+        if: github.event_name != 'workflow_dispatch'
         env:
-          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GH_TOKEN: ${{ github.token }}
-          GOPROXY: "off"
-          GOTOOLCHAIN: local
-        run: go run ci/baseline.go final
+        run: go run ci/baseline.go await
+      - name: Report exact revision and evidence scope
+        if: always()
+        env:
+          EVIDENCE: ${{ steps.evidence.outcome }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          {
+            echo "### Rattler · $EVENT"
+            echo "Revision \`$EXPECTED_SHA\`"
+            echo
+            echo "| Public checks | Upstream, LZ4, ACL inputs | Stand attestations |"
+            echo "| --- | --- | --- |"
+            echo "| $INPUTS | $REGRESSION | $EVIDENCE |"
+            echo
+            echo "No compiler bootstrap or fresh proof run. Manual diagnostics omit attestations and cannot satisfy the PR gate."
+          } >> "$GITHUB_STEP_SUMMARY"

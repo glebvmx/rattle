@@ -6,23 +6,14 @@ Use an isolated x86-64 Linux environment with AVX2. For a source bootstrap and f
 
 A full public checkout includes the upstream history, the bootstrap scripts and input pins. It does not contain the retained compiler or the private dependency archive. For an audit, obtain a reviewed full commit ID through an independent channel. A checksum read from the same untrusted checkout is insufficient to authenticate that checkout.
 
-Use a fresh, isolated full clone on Linux. Check out the reviewed commit and set `REV` to its full ID. Run the commands from the root of the clone without credentials. Use Git, GNU coreutils, Bash 4.4 or newer, awk, diff, find, grep, sed and a local Go toolchain compatible with [experiments/go.mod](experiments/go.mod). The clean-tree check includes ignored files because the Go commands use shell wildcards.
+Use a fresh, isolated full clone on Linux. Check out the reviewed commit and set `REV` to its full ID. Run the commands from the root of the clone without credentials. Use Git, GNU coreutils, Bash 4.4 or newer, awk, diff, find, grep, sed, [cmark-gfm](ci/catalog/README.md) and Go 1.23 or newer compatible with [experiments/go.mod](experiments/go.mod). The clean-tree check includes ignored files to exclude extra sources and fixtures.
 
 ```sh
 set -eu
-test "$(git rev-parse HEAD)" = "${REV:?set REV to the reviewed fork commit}"
-state=$(git status --porcelain=v1 --untracked-files=all --ignored)
-test -z "$state"
-export GOPROXY=off GOTOOLCHAIN=local GOWORK=off GOENV=off GOFLAGS=
-EXPECTED_SHA="$REV" go run ci/baseline.go integrity
-go test -count=1 ci/*.go
-go vet ci/*.go
-go test -count=1 ci/stand/*.go
-go test -count=1 ci/docs/*.go
-go vet ci/docs/*.go
-go run ci/docs/main.go
-(cd experiments && go test -count=1 ./... && go vet ./...)
+EXPECTED_SHA="${REV:?set REV to the reviewed commit}" bash ci/public.sh
 ```
+
+Run individual groups with `bash ci/public.sh integrity`, `tests`, `docs` or `dependencies` after exporting `EXPECTED_SHA`. The documentation group includes the offline ecosystem inventory and site links. The dependency group tests the pinned Bazel payload list and rejection of damaged cache fixtures. It does not download or reconstruct a cache.
 
 The integrity check compares the frozen paths against the original commit, checks ancestry and verifies the input manifest. The Go tests exercise CI and experiment logic. They do not build the compiler or discharge proofs. The [public recovery bundle](RECOVERY.md) restores the original upstream tree alone. The fork's CI files and CLI symlinks require the fork checkout.
 
