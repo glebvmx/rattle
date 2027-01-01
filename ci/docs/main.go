@@ -345,6 +345,31 @@ func frozen(name string) bool {
 	return false
 }
 
+// Pages publishes docs/ under /rattler/. Check the site's quoted, root-relative
+// references against tracked files, including directory index pages.
+var pageRef = regexp.MustCompile(`(?i)\b(?:href|src)\s*=\s*["']([^"']*)["']`)
+
+func (t tree) checkPage(data string) error {
+	for _, match := range pageRef.FindAllStringSubmatch(data, -1) {
+		link := html.UnescapeString(match[1])
+		if strings.HasPrefix(link, "#") || strings.HasPrefix(link, "https://") {
+			continue
+		}
+		u, err := url.Parse(link)
+		if err != nil || u.Host != "" || !strings.HasPrefix(u.Path, "/rattler/") {
+			return fmt.Errorf("invalid site reference %q", link)
+		}
+		file := "docs/" + strings.TrimPrefix(u.Path, "/rattler/")
+		if strings.HasSuffix(file, "/") {
+			file += "index.html"
+		}
+		if !t.paths[file] || t.links[file] {
+			return fmt.Errorf("missing site file for %q", link)
+		}
+	}
+	return nil
+}
+
 func main() {
 	external := flag.Bool("external", false, "also probe reviewed public HTTPS links outside CI")
 	flag.Parse()
@@ -389,6 +414,14 @@ func main() {
 	if !t.paths[".github/workflows/baseline.yml"] {
 		fmt.Fprintln(os.Stderr, "missing workflow for baseline badge")
 		bad = true
+	}
+	for name, regular := range t.paths {
+		if regular && strings.HasPrefix(name, "docs/") && strings.HasSuffix(name, ".html") {
+			if err := t.checkPage(git("show", rev+":"+name)); err != nil {
+				fmt.Fprintf(os.Stderr, "%q: %v\n", name, err)
+				bad = true
+			}
+		}
 	}
 	count := 0
 	for name, doc := range t.docs {
