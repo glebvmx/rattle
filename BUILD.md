@@ -10,7 +10,10 @@ Use a fresh, isolated full clone on Linux. Check out the reviewed commit and set
 
 ```sh
 set -eu
-EXPECTED_SHA="${REV:?set REV to the reviewed commit}" bash ci/public.sh
+test "$(git rev-parse HEAD)" = "${REV:?set REV to the reviewed commit}"
+state=$(git status --porcelain=v1 --untracked-files=all --ignored)
+test -z "$state"
+EXPECTED_SHA="$REV" bash ci/public.sh
 ```
 
 Run individual groups with `bash ci/public.sh integrity`, `tests`, `docs` or `dependencies` after exporting `EXPECTED_SHA`. The documentation group includes the offline ecosystem inventory and site links. The dependency group tests the pinned Bazel payload list and rejection of damaged cache fixtures. It does not download or reconstruct a cache.

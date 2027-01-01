@@ -104,12 +104,30 @@ jobs:
         with:
           ref: ${{ env.EXPECTED_SHA }}
           persist-credentials: false
+          fetch-depth: 0
+      - name: Compile the status reader before granting status access
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          POLICY_REV: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          set -eu
+          checker="$RUNNER_TEMP/evidence.go"
+          git --no-replace-objects show "$POLICY_REV:ci/baseline.go" > "$checker"
+          # The two pre-adoption bases lack the combined wait command.
+          case "$POLICY_REV" in
+            5ef31ee7b843a8d2dbc05e759f28a87ab98b6220|520383e2474ff751c5cf0548bd476d921fbc5412)
+              git --no-replace-objects show "$EXPECTED_SHA:ci/baseline.go" > "$checker"
+              echo "2c5887b8ccb78dbac280b795db7eac92b5f8ad45ebbf710dd8d70672c1f87d62  $checker" | sha256sum --strict -c -
+              ;;
+          esac
+          cd "$RUNNER_TEMP"
+          GO111MODULE=off go build -o evidence "$checker"
       - name: Check all three evidence digests in one status snapshot
         id: evidence
         if: github.event_name != 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: go run ci/baseline.go await
+        run: $RUNNER_TEMP/evidence await
       - name: Report exact revision and evidence scope
         if: always()
         env:
