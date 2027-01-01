@@ -17,20 +17,32 @@ rebuilt, deleted or reissued.
    tags and peeled targets. Never force a ref or transplant PR refs.
    Retain the upstream commit, author history, LICENSE, NOTICE, original
    README and the full attribution record in [UPSTREAM](../UPSTREAM.md).
-3. Confirm that the account can reuse the public path. Rename the fork
+3. Before renaming, prepare the first identity PR against the transferred
+   develop tip. The old base policy and status reader only accept the
+   fork ID. Use the first-adoption mechanism already in Baseline for
+   **both** programs. Limit it to the exact initial develop and main
+   base SHAs and destination ID 1520372976. Extract each new program
+   from the reviewed head into a clean directory and verify its
+   independently reviewed SHA-256 before running or compiling it.
+   Reject a wrong event ID, base revision or digest. All other bases
+   must use their own policy and status reader. Verify this transition
+   offline with the new ID, the original archived bundle pin and
+   negative controls. Require independent review of the complete diff
+   and both digests before submitting the PR with the rules active.
+4. Confirm that the account can reuse the public path. Rename the fork
    to `rattle` and the independent repository to `rattler`. Recheck the
    owner, numeric IDs, fork flags and HTTPS endpoints. Stop on any
    ambiguity. GitHub [disables redirects when a name is reused](https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository).
-4. Restore the rules for `upstream/main`, the preservation tag and both
+5. Restore the rules for `upstream/main`, the preservation tag and both
    protected integration branches. Protect the copied source tag as well.
    Keep strict status checks, resolved conversations, disabled force
    pushes and no bypass actors. Enable immutable future releases.
-5. Activate the reviewed identity change. Bind the status reader, PR
+6. Activate the reviewed identity change. Bind the status reader, PR
    policy, project inventory and task plan to the new ID. Only allow
    archive links for historical PRs, runs, tags and release downloads.
    Keep the upstream bundle digest and the published source digest.
    A copied tag alone does not supply a GitHub release.
-6. Verify the three stand attestations and independent review for each
+7. Verify the three stand attestations and independent review for each
    new PR head. Confirm the protected push results separately. Restore
    Pages from `main` under `/docs` with HTTPS, check both languages and
    the badge. Archive the fork only after acceptance.
